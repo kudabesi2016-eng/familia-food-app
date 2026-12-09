@@ -297,11 +297,15 @@ function onlineFinance(m){
   // Keduanya ditambahkan ke data lama, bukan menggantikan data lama.
   const newProducts=rows.filter(x=>String(x.source||'')==='online_batch' && isOnlineNewMonth(m));
   const newCash=rows.filter(x=>String(x.source||'')==='online_pencairan' && isOnlineNewMonth(m));
+  const sellerNew=rows.filter(x=>String(x.source||'')==='seller_center' && isOnlineNewMonth(m));
+  const sellerNet=sellerNew.filter(x=>x.uang_bersih!=null);
+  const manualNew=rows.filter(x=>String(x.source||'')==='manual' && isOnlineNewMonth(m));
 
-  const newNetKnown=newCash.length>0;
-  const newNet=newCash.reduce(
-    (a,x)=>a+Number(x.uang_bersih ?? x.omzet_produk ?? 0),0
-  );
+  const newNetKnown=newCash.length>0 || sellerNet.length>0 || manualNew.length>0;
+  const cashNet=newCash.reduce((a,x)=>a+Number(x.uang_bersih ?? x.omzet_produk ?? 0),0);
+  const sellerCash=sellerNet.reduce((a,x)=>a+Number(x.uang_bersih||0),0);
+  const manualCash=manualNew.reduce((a,x)=>a+Number(x.uang_bersih ?? x.omzet_produk ?? x.total ?? 0),0);
+  const newNet=(newCash.length?cashNet:sellerCash)+manualCash;
 
   // TRANSAKSI ONLINE BARU:
   // Nilai yang dicatat di "Penerimaan Uang Online" sudah merupakan
@@ -405,7 +409,8 @@ function onlineHpp(m){
     // Transaksi Online Baru: tambahkan modal produk keluar.
     const newProducts=(sales||[]).filter(x=>
       String(x.channel||'')==='Online' &&
-      String(x.source||'')==='online_batch' &&
+      ['online_batch','seller_center','manual'].includes(String(x.source||'')) &&
+      isOnlineNewMonth(monthOfSaleRow(x)) &&
       monthOfSaleRow(x)===m
     );
 
