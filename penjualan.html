@@ -1168,7 +1168,7 @@ function buildImportFromRaw(sellerRecords,incomeRecords){
     const p=matchMasterProduct(r);
     const tanggal=(inc?.tanggal||r.paid_time||r.created_time||today()).slice(0,10);
     const hpp=importHppFor({produk_id:p?.id||null});
-    const newPeriod=!!(window.FFCore?.isOnlineNewMonth?.(tanggal.slice(0,7)));
+    const newPeriod=tanggal.slice(0,7)>='2026-08';
     const packMultiplier=newPeriod?sellerBundleMultiplier(r.variation):1;
     const qtyPacks=Math.max(0,Number(r.qty)||0)*packMultiplier;
     const returnPacks=Math.max(0,Number(r.quantity_return)||0)*packMultiplier;
@@ -1846,7 +1846,7 @@ window.deleteSale=async id=>{if(!confirm('Hapus penjualan ini?'))return;const r=
         .order('id',{ascending:false})
         .limit(1000);
       if(r.error)throw r.error;
-      const rows=(r.data||[]).filter(x=>String(x.source)!=='seller_center'||FFCore.isOnlineNewMonth(String(x.tanggal||'').slice(0,7)));
+      const rows=(r.data||[]).filter(x=>String(x.source)!=='seller_center'||String(x.tanggal||'').slice(0,7)>='2026-08');
       const months={};
       rows.forEach(x=>{
         const month=String(x.tanggal||'Tanpa tanggal').slice(0,7)||'Tanpa tanggal';
