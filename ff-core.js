@@ -172,15 +172,20 @@
   }
   function onlineIncomeRows(sales, month){
     return (sales || []).filter(x => x.channel === 'Online' && monthOf(x.tanggal) === month && (
-      x.source === 'income_tiktok_pesanan' || x.source === 'online_historical_finance' || x.source === 'online_historical_import' || x.source === 'online_standard_finance'
-    )).map(x => ({
-      source:x.source, channel:'Online', tanggal:monthOf(x.tanggal), product_id:x.produk_id,
-      product_name:x.product_name || '-', qty:Number(x.qty || 0), revenue:Number(x.omzet_produk || 0),
-      net:Number(x.uang_bersih || 0), fee:Math.max(0,Number(x.omzet_produk || 0) - Number(x.uang_bersih || 0)),
-      hpp:x.modal_hpp != null ? Number(x.modal_hpp) : null,
-      profit:x.profit_online != null ? Number(x.profit_online) : null,
-      knownHpp:x.modal_hpp != null, id:x.id
-    }));
+      x.source === 'income_tiktok_pesanan' || x.source === 'online_historical_finance' || x.source === 'online_historical_import' || x.source === 'online_standard_finance' ||
+      (x.source === 'seller_center' && isOnlineNewMonth(month) && (x.uang_bersih != null || (Number(x.qty||0)<=0 && Number(x.quantity_return||0)>0)))
+    )).map(x => {
+      const returnOnly=x.source==='seller_center' && Number(x.qty||0)<=0 && Number(x.quantity_return||0)>0;
+      const revenue=returnOnly?0:Number(x.omzet_produk||0);
+      return {
+        source:x.source, channel:'Online', tanggal:monthOf(x.tanggal), product_id:x.produk_id,
+        product_name:x.product_name || '-', qty:Number(x.qty || 0), revenue,
+        net:Number(x.uang_bersih || 0), fee:returnOnly?0:Math.max(0,revenue-Number(x.uang_bersih || 0)),
+        hpp:x.modal_hpp != null ? Number(x.modal_hpp) : null,
+        profit:x.profit_online != null ? Number(x.profit_online) : null,
+        knownHpp:x.modal_hpp != null, id:x.id
+      };
+    });
   }
   function onlineSellerRows(sales, month){
     const direct=(sales || []).filter(x => x.channel === 'Online' && x.source === 'seller_center' && monthOf(x.tanggal) === month);
