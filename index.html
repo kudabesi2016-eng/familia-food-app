@@ -150,6 +150,7 @@ const ONLINE_LOCKED_TOTAL=FFCore.ONLINE_LOCKED_TOTAL;
 // Berlaku sebagai biaya agregat untuk ringkasan Online saat ini.
 const ONLINE_OTHER_COST_LOCKED=FFCore.ONLINE_OTHER_COST_LOCKED;
 const ONLINE_HISTORICAL_END=FFCore.ONLINE_HISTORICAL_END;
+const OFFLINE_NEW_START=FFCore.OFFLINE_NEW_START;
 const ONLINE_NEW_START=FFCore.ONLINE_NEW_START;
 const isOnlineHistoricalMonth=FFCore.isOnlineHistoricalMonth;
 const isOnlineNewMonth=FFCore.isOnlineNewMonth;
@@ -422,10 +423,10 @@ async function loadDashboard(){
     // tersebut tetap tersedia untuk audit, namun tidak boleh dijumlahkan lagi.
     const offHistoricalDetail=offlineManualRows.filter(x=>{
       const m=monthOf(x.tanggal||x.created_time||'');
-      return m>='2026-01' && m<=ONLINE_HISTORICAL_END;
+      return m>='2026-01' && m<OFFLINE_NEW_START;
     });
     const offNew=offlineManualRows.filter(x=>
-      monthOf(x.tanggal||x.created_time||'')>ONLINE_HISTORICAL_END
+      monthOf(x.tanggal||x.created_time||'')>=OFFLINE_NEW_START
     );
     const offOldRevenue=offOld.reduce((s,x)=>s+Math.round(num(x.nominal ?? x.omzet ?? x.total)),0);
     const offNewRevenue=offNew.reduce((s,x)=>s+Math.round(num(x.omzet_produk ?? (num(x.qty)*num(x.harga)))),0);
@@ -479,7 +480,7 @@ async function loadDashboard(){
       }
       const target=offlineTarget(name);
       if(m>='2026-01'&&m<='2026-04')return HPP_OFFLINE_OLD[target]??null;
-      if(m>='2026-05'&&m<='2026-08')return HPP_OFFLINE_NEW[target]??null;
+      if(m>='2026-05'&&m<='2026-07')return HPP_OFFLINE_NEW[target]??null;
       const p=productMaster.find(x=>normOfflineName(x.nama_produk)===target)||productMaster.find(x=>normOfflineName(x.nama_produk).includes(target));
       const h=p?hppRows.find(x=>String(x.produk_id)===String(p.id)):null;
       return Number(h?.hpp_unit)>0?Math.round(Number(h.hpp_unit)):null;
@@ -593,7 +594,7 @@ async function loadDashboard(){
     // Snapshot Jan–Agustus sudah mencakup beban periode tersebut.
     // Untuk periode setelah Agustus, tambahkan pengeluaran tunai di luar Bahan Baku.
     const offNewExpenseRows=validExpenseRows
-      .filter(x=>String(x.periode||'').trim()>ONLINE_HISTORICAL_END);
+      .filter(x=>String(x.periode||'').trim()>=OFFLINE_NEW_START);
     const offNewOutsideExpense=offNewExpenseRows.reduce((sum,x)=>{
       const nominal=Math.max(0,Math.round(num(x.nominal)));
       return sum+Math.max(0,nominal-expenseHppAmount(x));
