@@ -1009,14 +1009,15 @@ td{
       function onlineFinance(m){
         const hist=sales.filter(x=>x.channel==='Online'&&x.source==='online_standard_finance'&&monthOf(x.tanggal)===m);
         const cash=sales.filter(x=>x.channel==='Online'&&x.source==='online_pencairan'&&monthOf(x.tanggal)===m);
-        const rev=hist.reduce((a,x)=>a+safeNum(x.omzet_produk),0)+cash.reduce((a,x)=>a+safeNum(x.uang_bersih??x.omzet_produk??x.total),0);
+        const manual=sales.filter(x=>x.channel==='Online'&&x.source==='manual'&&monthOf(x.tanggal)===m);
+        const rev=hist.reduce((a,x)=>a+safeNum(x.omzet_produk),0)+cash.reduce((a,x)=>a+safeNum(x.uang_bersih??x.omzet_produk??x.total),0)+manual.reduce((a,x)=>a+safeNum(x.omzet_produk??x.total),0);
         const fee=hist.reduce((a,x)=>a+safeNum(x.biaya_platform),0);
-        const net=hist.reduce((a,x)=>a+safeNum(x.uang_bersih),0)+cash.reduce((a,x)=>a+safeNum(x.uang_bersih??x.omzet_produk??x.total),0);
+        const net=hist.reduce((a,x)=>a+safeNum(x.uang_bersih),0)+cash.reduce((a,x)=>a+safeNum(x.uang_bersih??x.omzet_produk??x.total),0)+manual.reduce((a,x)=>a+safeNum(x.uang_bersih??x.total),0);
         return [rev,fee,net];
       }
       function onlineHpp(m){
         return sales.filter(x=>x.channel==='Online'&&
-          ((x.source==='seller_center'&&monthOf(x.tanggal)===m)||(x.source==='online_batch'&&monthOf(x.tanggal)===m)))
+          ['seller_center','online_batch','manual'].includes(x.source)&&monthOf(x.tanggal)===m)
           .reduce((a,x)=>a+Math.round(safeNum(x.modal_hpp??x.hpp)),0);
       }
       function render(){
