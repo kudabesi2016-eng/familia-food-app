@@ -112,7 +112,7 @@ body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#333}
       <div class="mini"><small>Profit Final</small><b id="onProfit">Rp 0</b></div>
       <div class="mini"><small>Produk Keluar Historis (Kunci)</small><b id="onQty">0</b></div>
     </div>
-    <div class="note">Online historis memakai <b>8.085 bungkus</b> hasil audit TikTok sebagai kunci Produk Keluar Jan–Agustus 2026. Penerimaan Shopee dicatat sebagai <b>Uang Bersih</b> karena nominal Rp4.000.000 sudah dianggap net dan tidak ditambah potongan lagi.<br><b>Profit Final Online = Uang Bersih − HPP Produk Keluar − Biaya Online Lainnya.</b><br><span id="onlineHistoryAudit">Memeriksa rekonsiliasi…</span></div>
+    <div class="note">Online historis memakai <b>6.399 jumlah qty</b> hasil audit TikTok sebagai kunci Produk Keluar Jan–Juli 2026. Penerimaan Shopee dicatat sebagai <b>Uang Bersih</b> karena nominal Rp4.000.000 sudah dianggap net dan tidak ditambah potongan lagi.<br><b>Profit Final Online = Uang Bersih − HPP Produk Keluar − Biaya Online Lainnya.</b><br><span id="onlineHistoryAudit">Memeriksa rekonsiliasi…</span></div>
     <div class="channel-grid" style="margin-top:12px">
       <div class="mini"><small>Online Baru — Produk Keluar</small><b id="newOnQty">0 bungkus</b></div>
       <div class="mini"><small>Online Baru — HPP/Modal</small><b id="newOnModal">Rp 0</b></div>
@@ -140,7 +140,7 @@ body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#333}
   <div class="status" id="statusBox"><strong>Status:</strong> <span id="statusText">Memuat data dari database...</span></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase.js?v=20261121-auth"></script><script src="app-settings.js"></script><script src="ff-core.js?v=20261106-offlinefix2"></script>
+<script src="supabase.js?v=20261121-auth"></script><script src="app-settings.js"></script><script src="ff-core.js?v=20261209-july-boundary"></script>
 <script>
 const rupiah=n=>"Rp "+Math.round(Number(n)||0).toLocaleString("id-ID");
 const num=n=>Number(n)||0;
@@ -412,13 +412,13 @@ async function loadDashboard(){
       return !['naget 20','naget isi 20','naget 25+saus','naget isi 25+saus','naget 30','naget isi 30','naget 40','naget isi 40','naget 50','naget isi 50'].includes(n);
     };
     // OFFLINE: Data Lama + transaksi baru.
-    // Ringkasan keuangan Offline Jan–Agustus sudah dikunci sebagai dasar resmi.
+    // Ringkasan keuangan Offline Jan–Juli sudah dikunci sebagai dasar resmi.
     const offOld=old.filter(isOfflineLegacyHistoricalRow);
     const offlineDedupe=FFCore.dedupeOfflineBatchDuplicates(
       sales.filter(x=>String(x.channel||'')==='Offline' && !isHistoricalSource(x.source))
     );
     const offlineManualRows=offlineDedupe.rows;
-    // Snapshot resmi menutup seluruh periode Jan–Agustus.
+    // Snapshot resmi menutup seluruh periode Jan–Juli.
     // Baris yang baru dimasukkan tetapi tanggal transaksinya berada di periode
     // tersebut tetap tersedia untuk audit, namun tidak boleh dijumlahkan lagi.
     const offHistoricalDetail=offlineManualRows.filter(x=>{
@@ -516,7 +516,7 @@ async function loadDashboard(){
 
     // ONLINE: STANDARD historis + transaksi online baru.
     const onlineFinanceRows=sales.filter(x=>String(x.channel||'')==='Online' && String(x.source||'')==='online_standard_finance');
-    // Histori produk Online Jan–Agustus yang baru: source seller_center hasil audit CSV TikTok.
+    // Histori produk Online Jan–Juli: source seller_center hasil audit CSV TikTok.
     const onlineProductRows=sales.filter(x=>String(x.channel||'')==='Online' && String(x.source||'')==='seller_center' && isOnlineHistoricalMonth(monthOf(x.tanggal||x.paid_time||x.created_time||'')));
     const onlineNew=sales.filter(x=>String(x.channel||'')==='Online' && !isHistoricalSource(x.source));
     const onlineBatchNew=onlineNew.filter(x=>String(x.source||'')==='online_batch' && isOnlineNewMonth(monthOf(x.tanggal||x.paid_time||x.created_time||'')));
@@ -581,7 +581,7 @@ async function loadDashboard(){
     const onContributionProfit=onOldProfit+(onNewNet-onNewHpp);
     // Profit final Online dikurangi biaya agregat Online Lainnya yang sudah dikunci.
     const onProfit=onContributionProfit-onOtherCost;
-    // Jan–Agustus 2026 memakai angka histori audit seller_center yang dikunci.
+    // Jan–Juli 2026 memakai angka histori audit seller_center yang dikunci.
     const onQty=ONLINE_LOCKED_TOTAL;
 
     // OFFLINE HISTORIS: gunakan snapshot bersama dengan Rekap.
@@ -591,8 +591,8 @@ async function loadDashboard(){
     if(!offlineLocked) throw new Error('Snapshot Offline terkunci tidak tersedia');
     const dashboardOffRevenue=offlineLocked.revenue+offNewRevenue;
     const dashboardOffHpp=offlineLocked.hpp+offNewHpp;
-    // Snapshot Jan–Agustus sudah mencakup beban periode tersebut.
-    // Untuk periode setelah Agustus, tambahkan pengeluaran tunai di luar Bahan Baku.
+    // Snapshot Jan–Juli sudah mencakup beban periode tersebut.
+    // Mulai Agustus, tambahkan pengeluaran tunai di luar Bahan Baku.
     const offNewExpenseRows=validExpenseRows
       .filter(x=>String(x.periode||'').trim()>=OFFLINE_NEW_START);
     const offNewOutsideExpense=offNewExpenseRows.reduce((sum,x)=>{
@@ -646,12 +646,12 @@ async function loadDashboard(){
     const offlineAudit=document.getElementById('offlineHppAudit');
     if(offlineAudit){
       const snapshotGap=Math.round(offlineLocked.revenue-offOldRevenue);
-      let auditText='🔒 Snapshot Offline Jan–Agustus 2026 tetap menjadi dasar Rekap; transaksi Offline baru ditambahkan dari database.';
+      let auditText='🔒 Snapshot Offline Jan–Juli 2026 tetap menjadi dasar Rekap; transaksi baru ditambahkan mulai Agustus.';
       if(snapshotGap!==0){
         auditText+=' ⚠️ Rekonsiliasi Data Lama: database '+rupiah(offOldRevenue)+'; snapshot '+rupiah(offlineLocked.revenue)+'; selisih '+rupiah(snapshotGap)+'. Snapshot dan data sumber tidak diubah.';
       }
       if(offHistoricalDetail.length){
-        auditText+=' '+offHistoricalDetail.length.toLocaleString('id-ID')+' baris detail transaksi bertanggal Jan–Agustus hanya untuk audit karena sudah tercakup dalam snapshot; tidak ditambahkan lagi.';
+        auditText+=' '+offHistoricalDetail.length.toLocaleString('id-ID')+' baris detail transaksi bertanggal Jan–Juli hanya untuk audit karena sudah tercakup dalam snapshot; tidak ditambahkan lagi.';
       }
       auditText+=' Pengeluaran bahan baku baru terpisah: '+rupiah(offNewBahanExpense)+'; beban di luar HPP baru: '+rupiah(offNewOutsideExpense)+'.';
       if(expenseItemMismatch){
