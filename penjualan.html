@@ -1129,18 +1129,18 @@ function matchMasterProduct(row){
   const sku=String(row.seller_sku||row.sku_id||'').trim();
   if(sku){for(const p of products){for(const k of ['seller_sku','sku','kode_sku','sku_id']){if(p[k]!=null&&String(p[k]).trim()===sku)return p;}}}
 
-  const text=[row.product_name,row.variation,row.seller_sku,row.sku_id].filter(Boolean).join(' ').toLowerCase().replace(/\\s+/g,' ').trim();
+  const text=[row.product_name,row.variation,row.seller_sku,row.sku_id].filter(Boolean).join(' ').toLowerCase().replace(/\s+/g,' ').trim();
   let size=null;
   const skuId=String(row.sku_id||'').trim();
   if(['1733751720824702091','1734541246716347531'].includes(skuId))size=12;
-  let m=text.match(/\\b(\\d+)\\s*(?:bungkus|bks)\\s*(?:isi|is)\\s*(24|36|72)\\s*pcs?\\b/i);
+  let m=text.match(/\b(\d+)\s*(?:bungkus|bks)\s*(?:isi|is)\s*(24|36|72)\s*pcs?\b/i);
   if(!size&&m){const per=Number(m[2])/Number(m[1]);if([10,12,20,25,30,40,50].includes(per))size=per;}
-  if(!size){m=text.match(/\\bisi\\s*(10|12|20|25|30|40|50)\\s*pcs?\\b/i);if(m)size=Number(m[1]);}
-  if(!size){m=text.match(/\\b(10|12|20|25|30|40|50)\\s*pcs?\\b/i);if(m)size=Number(m[1]);}
-  if(!size){m=text.match(/\\bisi\\s*(10|12|20|25|30|40|50)\\b/i);if(m)size=Number(m[1]);}
+  if(!size){m=text.match(/\bisi\s*(10|12|20|25|30|40|50)\s*pcs?\b/i);if(m)size=Number(m[1]);}
+  if(!size){m=text.match(/\b(10|12|20|25|30|40|50)\s*pcs?\b/i);if(m)size=Number(m[1]);}
+  if(!size){m=text.match(/\bisi\s*(10|12|20|25|30|40|50)\b/i);if(m)size=Number(m[1]);}
   if(!size)return null;
 
-  const candidates=products.filter(p=>Number(p.isi_per_bungkus||0)===size&&/\\bnaget\\b/i.test(String(p.nama_produk||'')));
+  const candidates=products.filter(p=>Number(p.isi_per_bungkus||0)===size&&/\bnaget\b/i.test(String(p.nama_produk||'')));
   if(size===25)return candidates.find(p=>/saus|saos/i.test(String(p.nama_produk||'')))||null;
   if(candidates.length===1)return candidates[0];
   return candidates.find(p=>normName(p.nama_produk)===normName('Naget '+size))||null;
