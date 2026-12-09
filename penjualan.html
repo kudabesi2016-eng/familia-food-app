@@ -1358,7 +1358,7 @@ async function load(){
     const profit=net!=null&&totalModal!=null?net-totalModal:null;
     return {...s,produk:p,computed_hpp:hpp,computed_modal:totalModal,computed_profit:profit};
   });
-  const onlineAll=sales.filter(s=>s.source==='seller_center'||s.order_channel==='TikTok Shop'||s.purchase_channel==='TikTok Shop');
+  const onlineAll=sales.filter(s=>s.channel==='Online'||s.source==='seller_center'||s.order_channel==='TikTok Shop'||s.purchase_channel==='TikTok Shop');
   // Hanya transaksi yang mempunyai data Income yang masuk ke rekap keuangan.
   const online=onlineAll.filter(s=>s.uang_bersih!=null);
   const groups={};
