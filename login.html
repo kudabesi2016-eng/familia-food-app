@@ -18,6 +18,7 @@ input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;fo
 input[readonly]{background:#f4f7f5;color:#52645a}
 button{width:100%;margin-top:20px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-weight:700;font-size:16px;padding:13px;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
+#resetRequest{background:transparent;color:var(--brand);border:0;margin-top:8px;padding:8px;font-size:14px;text-decoration:underline}
 #message{min-height:24px;margin-top:14px;color:#a22;font-size:14px}
 .note{font-size:12px;margin-top:14px}
 </style>
@@ -35,6 +36,9 @@ button:disabled{opacity:.6;cursor:wait}
     <label for="password">Kata sandi</label>
     <input id="password" type="password" autocomplete="current-password" required>
     <button id="submit" type="submit">Masuk</button>
+    <button id="resetRequest" type="button">Lupa sandi?</button>
+    <label id="confirmLabel" for="confirmPassword" hidden>Ulangi kata sandi baru</label>
+    <input id="confirmPassword" type="password" autocomplete="new-password" hidden>
     <div id="message" role="status" aria-live="polite"></div>
   </form>
   <p class="note">Akun harus dibuat dan diaktifkan terlebih dahulu di Supabase Auth. Form ini tidak membuka pendaftaran umum.</p>
@@ -43,21 +47,71 @@ button:disabled{opacity:.6;cursor:wait}
 (function(){
   const $=id=>document.getElementById(id);
   const email=window.FF_OWNER_EMAIL||'';
-  const next=window.FF_SAFE_NEXT(new URLSearchParams(location.search).get('next'));
+  const params=new URLSearchParams(location.search);
+  const next=window.FF_SAFE_NEXT(params.get('next'));
+  const recovery=params.get('recovery')==='1';
   $('email').value=email;
 
-  window.supabaseClient.auth.getSession().then(({data})=>{
-    if(data?.session) location.replace(next);
+  if(recovery){
+    document.querySelector('h1').textContent='Atur ulang kata sandi';
+    document.querySelector('main.card>p').textContent='Buat kata sandi baru untuk akun pemilik.';
+    document.querySelector('label[for="password"]').textContent='Kata sandi baru';
+    $('password').autocomplete='new-password';
+    $('confirmLabel').hidden=false;
+    $('confirmPassword').hidden=false;
+    $('confirmPassword').required=true;
+    $('submit').textContent='Simpan kata sandi';
+    $('resetRequest').hidden=true;
+    window.supabaseClient.auth.getSession().then(({data,error})=>{
+      if(error||!data?.session){
+        $('message').textContent='Tautan reset tidak valid atau sudah kedaluwarsa. Minta tautan baru.';
+        $('submit').disabled=true;
+      }
+    });
+  }else{
+    window.supabaseClient.auth.getSession().then(({data})=>{
+      if(data?.session) location.replace(next);
+    });
+  }
+
+  $('resetRequest').addEventListener('click',async()=>{
+    const button=$('resetRequest'),message=$('message');
+    button.disabled=true;message.textContent='Mengirim tautan pemulihan…';
+    const redirectTo=new URL(location.pathname,location.origin);
+    redirectTo.searchParams.set('recovery','1');
+    redirectTo.searchParams.set('next',next);
+    const {error}=await window.supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:redirectTo.href});
+    if(error){
+      message.textContent='Tautan tidak dapat dikirim: '+error.message;
+      button.disabled=false;
+      return;
+    }
+    message.textContent='Tautan pemulihan dikirim ke email pemilik. Buka email untuk membuat kata sandi baru.';
   });
 
   $('loginForm').addEventListener('submit',async e=>{
     e.preventDefault();
     const button=$('submit'),message=$('message');
+    if(recovery){
+      const password=$('password').value;
+      if(password!==$('confirmPassword').value){
+        message.textContent='Kedua kata sandi belum sama.';
+        return;
+      }
+      button.disabled=true;message.textContent='Menyimpan kata sandi baru…';
+      const {error}=await window.supabaseClient.auth.updateUser({password});
+      if(error){
+        message.textContent='Kata sandi belum dapat diperbarui: '+error.message;
+        button.disabled=false;
+        return;
+      }
+      message.textContent='Kata sandi berhasil diperbarui. Membuka aplikasi…';
+      setTimeout(()=>location.replace(next),900);
+      return;
+    }
+
     button.disabled=true;message.textContent='Memeriksa akun…';
-    const {data,error}=await window.supabaseClient.auth.signInWithPassword({
-      email,
-      password:$('password').value
-    });
+    const {data,error}=await window.supabaseClient.auth.signInWithPassword({email,password:$('password').value});
     if(error||!data?.session){
       $('password').value='';
       message.textContent='Email atau kata sandi tidak sesuai. Pastikan akun pemilik sudah aktif.';
