@@ -953,7 +953,7 @@ td{
       function offlineFinance(m){
         const oldRev=olds.filter(x=>String(x.periode||'').slice(0,7)===m&&isOfflineLegacyRow(x))
           .reduce((a,x)=>a+Math.round(safeNum(x.nominal)),0);
-        const newRev=uniqueOfflineSales().filter(x=>monthOf(x.tanggal)===m && m>'2026-08')
+        const newRev=uniqueOfflineSales().filter(x=>monthOf(x.tanggal)===m && m>='2026-08')
           .reduce((a,x)=>a+Math.round(safeNum(x.omzet_produk??x.total??(safeNum(x.qty)*safeNum(x.harga)))),0);
         const cashRows=expenses.filter(x=>String(x.periode||'').trim()===m&&cashExpense(x));
         const expense=cashRows.reduce((a,x)=>a+Math.round(safeNum(x.nominal)),0);
@@ -992,7 +992,7 @@ td{
           if(qty>0 && !unit)known=false;
           if(unit)total+=Math.round(qty*unit);
         });
-        uniqueOfflineSales().filter(x=>monthOf(x.tanggal)===m && m>'2026-08').forEach(x=>{
+        uniqueOfflineSales().filter(x=>monthOf(x.tanggal)===m && m>='2026-08').forEach(x=>{
           const qty=Math.max(0,Number(x.qty||0));
           const stored=Number(x.modal_hpp??x.hpp);
           if(Number.isFinite(stored)&&stored>0){
@@ -1024,8 +1024,8 @@ td{
         const m=month.value, off=channel.value==='Offline';
         const v=off?offlineFinance(m):onlineFinance(m);
         let display;
-        if(off){
-          const newRows=uniqueOfflineSales().filter(x=>monthOf(x.tanggal)===m && m>'2026-08');
+        if(off&&m<'2026-08'){
+          const newRows=uniqueOfflineSales().filter(x=>monthOf(x.tanggal)===m && m>='2026-08');
           const newRevenue=newRows.reduce((a,x)=>a+Math.round(safeNum(x.omzet_produk??x.total??(safeNum(x.qty)*safeNum(x.harga)))),0);
           const newHpp=newRows.reduce((a,x)=>a+Math.round(safeNum(x.modal_hpp??x.hpp)),0);
           display=FFCore.offlineLockedFinance(m,{revenue:newRevenue,hpp:newHpp,profit:newRevenue-newHpp});
