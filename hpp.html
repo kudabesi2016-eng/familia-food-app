@@ -483,7 +483,7 @@ Pilih produk terlebih dahulu.
 
 <div class="result-row">
 
-<span>Biaya Bahan per Pcs</span>
+<span>Biaya Bahan Offline per Pcs</span>
 
 <strong id="hasilBahan">
 Rp0
@@ -516,7 +516,7 @@ Rp0
 
 <div class="result-row big-result">
 
-<span>HPP per Pcs</span>
+<span>HPP Offline per Pcs</span>
 
 <strong id="hasilHpp">
 Rp0
@@ -882,13 +882,8 @@ return harga * jumlah / 100;
 
 /*
  PLASTIK
-
- Harga plastik = harga per kg.
-
- 1 kg = 240 lembar.
-
- Contoh:
- 10 lembar × Rp44.000 ÷ 240
+ Harga satuan Pcs/Lembar dikalikan langsung dengan porsi pemakaian per pcs.
+ Jika bahan plastik berharga per Kg, barulah dikonversi dengan 240 lembar/Kg.
 */
 
 if(nama.includes("plastik")){
