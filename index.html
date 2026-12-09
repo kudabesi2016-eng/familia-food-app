@@ -520,6 +520,7 @@ async function loadDashboard(){
     const onlineNew=sales.filter(x=>String(x.channel||'')==='Online' && !isHistoricalSource(x.source));
     const onlineBatchNew=onlineNew.filter(x=>String(x.source||'')==='online_batch' && isOnlineNewMonth(monthOf(x.tanggal||x.paid_time||x.created_time||'')));
     const onlineCashNew=onlineNew.filter(x=>String(x.source||'')==='online_pencairan' && isOnlineNewMonth(monthOf(x.tanggal||x.paid_time||x.created_time||'')));
+    const onlineManualNew=onlineNew.filter(x=>String(x.source||'')==='manual'&&String(x.channel||'')==='Online'&&isOnlineNewMonth(monthOf(x.tanggal||x.paid_time||x.created_time||'')));
     const onOldRevenue=onlineFinanceRows.reduce((s,x)=>s+Math.round(num(x.omzet_produk)),0);
     // Historis Online: gunakan angka yang tersimpan di STANDARD,
     // bukan angka hard-coded, agar Dashboard selalu sama dengan Rekap.
@@ -558,14 +559,14 @@ async function loadDashboard(){
     const onOldHpp=onlineHistoricalModalRaw;
     const onOldProfit=onOldNet-onOldHpp;
     // Transaksi Online baru memakai basis kas: Uang Bersih yang benar-benar cair.
-    const onNewRevenue=onlineCashNew.reduce((s,x)=>s+Math.round(num(x.uang_bersih ?? x.omzet_produk)),0);
+    const onNewRevenue=onlineCashNew.reduce((s,x)=>s+Math.round(num(x.uang_bersih ?? x.omzet_produk)),0)+onlineManualNew.reduce((s,x)=>s+Math.round(num(x.omzet_produk??x.total)),0);
     const onShopeeCash=onlineCashNew
       .filter(x=>String(x.purchase_channel||x.order_channel||'').toLowerCase()==='shopee' || /shopee/i.test(String(x.product_name||'')))
       .reduce((s,x)=>s+Math.round(num(x.uang_bersih ?? x.omzet_produk)),0);
     const onNewNet=onNewRevenue;
     const onNewFee=0;
-    const onNewHpp=onlineBatchNew.reduce((s,x)=>s+Math.round(num(x.modal_hpp ?? x.hpp)),0);
-    const onNewQty=onlineBatchNew.reduce((s,x)=>s+Math.round(num(x.qty)),0);
+    const onNewHpp=onlineBatchNew.reduce((s,x)=>s+Math.round(num(x.modal_hpp ?? x.hpp)),0)+onlineManualNew.reduce((s,x)=>s+Math.round(num(x.modal_hpp??x.hpp)),0);
+    const onNewQty=onlineBatchNew.reduce((s,x)=>s+Math.round(num(x.qty)),0)+onlineManualNew.reduce((s,x)=>s+Math.round(num(x.qty)),0);
     const onNewProfit=onNewNet-onNewHpp;
     const onNewMargin=onNewNet?onNewProfit/onNewNet*100:0;
     const onRevenue=onOldRevenue+onNewRevenue;
