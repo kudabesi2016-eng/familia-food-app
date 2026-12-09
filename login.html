@@ -77,9 +77,12 @@ button:disabled{opacity:.6;cursor:wait}
   $('resetRequest').addEventListener('click',async()=>{
     const button=$('resetRequest'),message=$('message');
     button.disabled=true;message.textContent='Mengirim tautan pemulihan…';
-    const redirectTo=new URL(location.pathname,location.origin);
+    const deployedAppRoot='https://kudabesi2016-eng.github.io/familia-food-app/';
+    const currentNext=new URL(next);
+    const nextPage=currentNext.pathname.split('/').filter(Boolean).pop()||'index.html';
+    const redirectTo=new URL('login.html',deployedAppRoot);
     redirectTo.searchParams.set('recovery','1');
-    redirectTo.searchParams.set('next',next);
+    redirectTo.searchParams.set('next',new URL(nextPage+currentNext.search+currentNext.hash,deployedAppRoot).href);
     const {error}=await window.supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:redirectTo.href});
     if(error){
       message.textContent='Tautan tidak dapat dikirim: '+error.message;
