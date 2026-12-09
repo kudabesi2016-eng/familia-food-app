@@ -15,7 +15,7 @@ const ONLINE_NEW_START = FFCore.ONLINE_NEW_START;
 const isOnlineHistoricalMonth = FFCore.isOnlineHistoricalMonth;
 const isOnlineNewMonth = FFCore.isOnlineNewMonth;
 
-// RINGKASAN OFFLINE TERKUNCI Jan–Agustus 2026.
+// RINGKASAN OFFLINE TERKUNCI Jan–Juli 2026.
 // Ini adalah angka dasar resmi yang dipakai untuk ringkasan keuangan.
 // Detail transaksi/database tidak dihapus atau diubah.
 const OFFLINE_LOCKED_SUMMARY = FFCore.OFFLINE_LOCKED_SUMMARY;
@@ -367,7 +367,7 @@ function onlineHpp(m){
   try{
     let total=0;
 
-    // Historis TikTok Jan–Agustus 2026: wajib audit 8.085 bungkus.
+    // Historis TikTok Jan–Juli 2026: cocokkan jumlah qty 6.399.
     if(isOnlineHistoricalMonth(m)){
       const lockedRows=(sales||[]).filter(x=>
         String(x.channel||'')==='Online' &&
@@ -380,7 +380,7 @@ function onlineHpp(m){
           String(x.channel||'')==='Online' &&
           String(x.source||'')==='seller_center' &&
           monthOfSaleRow(x)>='2026-01' &&
-          monthOfSaleRow(x)<='2026-08'
+          monthOfSaleRow(x)<=ONLINE_HISTORICAL_END
         )
         .reduce((a,x)=>a+Math.trunc(Number(x.qty||0)),0);
 
@@ -637,7 +637,7 @@ function updateChannelUI(){
   show('monthlyProfitHead',!offline);
   $('noticeChannel').textContent=offline?'🟢 Rekap Offline':'🔵 Rekap Online';
   $('noticeText').innerHTML=offline
-    ? 'Pemasukan = snapshot Data Lama Jan–Agustus + transaksi baru mulai September.<br>Detail transaksi yang tanggalnya Jan–Agustus hanya untuk audit dan tidak dijumlahkan lagi ke snapshot.<br><b>Laba Kotor = Pemasukan − HPP.</b><br><b>Hasil Usaha = Laba Kotor − Beban di luar HPP.</b><br>HPP dan beban operasional ditampilkan terpisah agar tidak dihitung dua kali.<br>Margin Hasil Usaha = Hasil Usaha ÷ Pemasukan × 100%.'
+    ? 'Pemasukan = snapshot Data Lama Jan–Juli + transaksi baru mulai Agustus.<br>Detail transaksi yang tanggalnya Jan–Juli hanya untuk audit dan tidak dijumlahkan lagi ke snapshot.<br><b>Laba Kotor = Pemasukan − HPP.</b><br><b>Hasil Usaha = Laba Kotor − Beban di luar HPP.</b><br>HPP dan beban operasional ditampilkan terpisah agar tidak dihitung dua kali.<br>Margin Hasil Usaha = Hasil Usaha ÷ Pemasukan × 100%.'
     : 'Pemasukan Online historis berasal dari Data Lama Online STANDARD; penerimaan baru sudah berupa Uang Bersih setelah potongan.<br><b>Profit = Uang Bersih − HPP/Modal.</b><br>Produk keluar dan penerimaan uang adalah sumber berbeda; produk keluar dipakai untuk modal/HPP, bukan dijumlahkan lagi sebagai pemasukan.';
   if(offline){
     const duplicateIds=FFCore.dedupeOfflineBatchDuplicates(sales||[]).duplicateIds;
@@ -855,7 +855,7 @@ window.viewOnlineMonth=function(m){
 
     if(title)title.textContent='📋 Detail Rekap Offline • '+monthLabel;
     if(note)note.innerHTML=locked
-      ?'Ringkasan utama menggunakan snapshot Offline yang dikunci sampai Agustus. Detail transaksi manual bertanggal Jan–Agustus tetap ditampilkan untuk audit, tetapi tidak ditambahkan lagi ke snapshot.'
+      ?'Ringkasan utama menggunakan snapshot Offline yang dikunci sampai Juli. Detail transaksi manual bertanggal Jan–Juli tetap ditampilkan untuk audit, tetapi tidak ditambahkan lagi ke snapshot.'
       :'Ringkasan dihitung dari data yang tersedia di database untuk bulan ini.';
     const details=[];
     oldRows.forEach(x=>{
