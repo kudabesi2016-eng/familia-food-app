@@ -239,7 +239,7 @@ window.__ffEnsureXLSX=window.__ffEnsureXLSX||async function(){
   </div>
 </div>
 </section><section class="penjualan-panel" data-panel="offline"><div class="card"><div class="cashhead"><div><h2 style="margin:0">🟢 Transaksi Offline — 1 Customer, Banyak Produk</h2><div class="note">Isi <b>tanggal + customer sekali</b>, lalu tambahkan beberapa produk untuk customer yang sama. Setiap produk tetap menjadi detail penjualan, tetapi memakai <b>1 Order ID/transaksi</b>.</div></div></div>
-<div class="grid" style="margin-top:16px"><div class="field"><label>Tanggal</label><input id="tanggal" type="date"/></div><div class="field"><label>Nama Pelanggan</label><input id="pelanggan" list="ffCustomerList" placeholder="Contoh: Bu Euis" type="text"/><datalist id="ffCustomerList"></datalist><div class="small" style="margin-top:5px">Nama pelanggan tetap dipakai untuk produk berikutnya. Ganti nama hanya bila pelanggan berbeda.</div></div><div class="field"><label>Produk</label><select id="produk"><option value="">Pilih Produk</option></select></div><div class="field"><label>Jumlah Terjual (Bungkus)</label><input id="qty" min="1" step="1" type="number" value="1"/></div><div class="field"><label>Channel Penjualan</label><select id="channel"><option>Offline</option></select></div><div class="field"><label>Harga Jual / Bungkus</label><input id="harga" min="0" step="1" type="number"/></div><div class="field"><label>HPP / Bungkus</label><input id="hpp" min="0" readonly="" step="1" type="number"/></div></div>
+<div class="grid" style="margin-top:16px"><div class="field"><label>Tanggal</label><input id="tanggal" type="date"/></div><div class="field"><label>Nama Pelanggan</label><input id="pelanggan" list="ffCustomerList" placeholder="Contoh: Bu Euis" type="text"/><datalist id="ffCustomerList"></datalist><div class="small" style="margin-top:5px">Nama pelanggan tetap dipakai untuk produk berikutnya. Ganti nama hanya bila pelanggan berbeda.</div></div><div class="field"><label>Produk</label><select id="produk"><option value="">Pilih Produk</option></select></div><div class="field"><label>Jumlah Terjual (Bungkus)</label><input id="qty" min="1" step="1" type="number" value="1"/></div><div class="field"><label>Channel Penjualan</label><select id="channel"><option value="Offline">Offline</option><option value="Online">Online</option></select></div><div class="field"><label>Harga Jual / Bungkus</label><input id="harga" min="0" step="1" type="number"/></div><div class="field"><label>HPP / Bungkus</label><input id="hpp" min="0" readonly="" step="1" type="number"/></div></div>
 <div id="offlineOrderSummary" class="note" style="margin-top:14px;padding:12px 14px;border:2px solid #9fcbb0;background:#f1fbf5;border-radius:10px">
   <b>🧾 Transaksi Aktif</b><br>
   Customer: <span id="offlineOrderCustomer">Belum dipilih</span> ·
@@ -476,8 +476,8 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function msg(t,err=false){$('msg').innerHTML='<div class="msg" style="background:'+(err?'#fdecec':'#eef7f1')+'">'+t+'</div>';}
 function normName(v){return String(v??'').toLowerCase().trim().replace(/\s+/g,' ')}
 function nagetVariant(p){const n=normName(p?.nama_produk);const m=n.match(/^naget\s*(?:isi\s*)?(10|12|20|25|30|40|50)(?:\D|$)/);return m?Number(m[1]):null;}
-function productsForChannel(){return products;}
-function renderProductOptions(keepId=''){const list=productsForChannel();$('produk').innerHTML='<option value="">Pilih Produk</option>'+list.map(p=>`<option value="${p.id}">${esc(p.nama_produk)} (${p.isi_per_bungkus||''} pcs)</option>`).join('');if(keepId)$('produk').value=String(keepId);}
+function productsForChannel(){const key=$('channel')?.value==='Online'?'harga_online':'harga_offline';return products.filter(p=>Number(p[key]||0)>0||(!Number(p.harga_offline||0)&&!Number(p.harga_online||0)));}
+function renderProductOptions(keepId=''){const list=productsForChannel();const key=$('channel')?.value==='Online'?'harga_online':'harga_offline';$('produk').innerHTML='<option value="">Pilih Produk</option>'+list.map(p=>{const price=Number(p[key]||0);const suffix=price>0?'':' — harga channel belum diatur';return `<option value="${p.id}">${esc(p.nama_produk)} (${p.isi_per_bungkus||''} pcs)${suffix}</option>`;}).join('');if(keepId&&list.some(p=>String(p.id)===String(keepId)))$('produk').value=String(keepId);}
 window.__offlineDraftSales=window.__offlineDraftSales||[];
 window.__offlineDraftExpenses=window.__offlineDraftExpenses||[];
 window.__offlineDraftEdit=window.__offlineDraftEdit||null;
@@ -1056,7 +1056,7 @@ function updatePreview(){const qty=Math.max(0,Number($('qty').value)||0),harga=M
 $('qty').addEventListener('input',updatePreview);$('harga').addEventListener('input',updatePreview);$('hpp').addEventListener('input',updatePreview);
 $('pelanggan').addEventListener('input',updateOfflineCustomerUI);$('tanggal').addEventListener('input',updateOfflineOrderSummary);$('tanggal').addEventListener('change',updateOfflineOrderSummary);
 $('clearCustomer').onclick=()=>{resetOfflineCurrentOrder();$('pelanggan').value='';updateOfflineCustomerUI();$('pelanggan').focus();};
-async function loadHpp(){const p=selectedProduct();if(!p)return;$('harga').value=($('channel').value==='Online'?p.harga_online:p.harga_offline)||'';const r=await supabaseClient.from('hpp').select('*').eq('produk_id',p.id).maybeSingle();if(r.error)throw r.error;let nilaiHpp='';if(r.data){const h=r.data;nilaiHpp=Number(h.hpp_unit||0);if($('channel').value==='Online'&&h.harga_online!=null&&h.untung_online!=null)nilaiHpp=Number(h.harga_online)-Number(h.untung_online)}$('hpp').value=nilaiHpp!==''?Math.round(nilaiHpp):'';updatePreview();}
+async function loadHpp(){const p=selectedProduct();if(!p){$('harga').value='';$('hpp').value='';updatePreview();return;}const online=$('channel').value==='Online';$('harga').value=(online?p.harga_online:p.harga_offline)||'';const r=await supabaseClient.from('hpp').select('*').eq('produk_id',p.id).maybeSingle();if(r.error)throw r.error;let nilaiHpp='';if(r.data){const h=r.data;if(online){if(h.hpp_online!=null&&Number(h.hpp_online)>0)nilaiHpp=Number(h.hpp_online);else if(h.harga_online!=null&&h.untung_online!=null)nilaiHpp=Number(h.harga_online)-Number(h.untung_online);}else nilaiHpp=Number(h.hpp_unit||0);}$('hpp').value=nilaiHpp!==''?Math.round(nilaiHpp):'';updatePreview();}
 $('produk').onchange=()=>loadHpp().catch(e=>msg('Gagal mengambil HPP: '+e.message,true));
 $('channel').onchange=()=>{const current=$('produk').value;renderProductOptions(current);loadHpp().catch(e=>msg('Gagal mengambil HPP: '+e.message,true));};
 $('save').onclick=async()=>{
@@ -1621,7 +1621,7 @@ window.deleteSale=async id=>{if(!confirm('Hapus penjualan ini?'))return;const r=
     return source.filter(p=>{
       const n=String(p.nama_produk||'').trim().toLowerCase();
       // Semua produk Naget, termasuk format "Naget isi 10/12", serta semua Tempura Aci.
-      return n.startsWith('naget') || n.includes('tempura aci') || n.startsWith('tempura');
+      return (n.startsWith('naget') || n.includes('tempura aci') || n.startsWith('tempura')) && Number(p.harga_online||0)>0;
     });
   }
   function productById(id){return (window.products||[]).find(p=>String(p.id)===String(id));}
