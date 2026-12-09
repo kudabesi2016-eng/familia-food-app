@@ -12,7 +12,7 @@
   /* =====================================================
      LOCKED OFFLINE FINANCE SNAPSHOT
      Shared by Rekap + Dashboard so both pages use exactly
-     the same historical Jan–Agustus 2026 basis.
+     the same historical January–July 2026 basis.
      Do not change these values without business approval.
   ===================================================== */
   const OFFLINE_LOCKED_MONTHLY = Object.freeze([
@@ -23,7 +23,7 @@
     {m:'2026-05',revenue:17767500,hpp:15491091,grossProfit:2276409,outsideHpp:2490800,result:-214391},
     {m:'2026-06',revenue:21577000,hpp:19354764,grossProfit:2222236,outsideHpp:3853000,result:-1630764},
     {m:'2026-07',revenue:24144500,hpp:21640131,grossProfit:2504369,outsideHpp:5795500,result:-3291131},
-    {m:'2026-08',revenue:12185000,hpp:10948291,grossProfit:1236709,outsideHpp:4743700,result:-3506991}
+    {m:'2026-08',revenue:0,hpp:0,grossProfit:0,outsideHpp:0,result:0}
   ]);
   const OFFLINE_LOCKED_SUMMARY = Object.freeze(
     OFFLINE_LOCKED_MONTHLY.reduce((a,r)=>({
@@ -57,6 +57,7 @@
   ===================================================== */
   const ONLINE_LOCKED_HISTORY = Object.freeze({10:16,12:7292,20:211,25:293,30:90,40:67,50:116});
   const ONLINE_LOCKED_TOTAL = 8085;
+  const OFFLINE_NEW_START = '2026-08';
   const ONLINE_HISTORICAL_END = '2026-08';
   const ONLINE_NEW_START = '2026-09';
   const ONLINE_OTHER_COST_LOCKED = 35293500;
@@ -157,9 +158,8 @@
   }
   function offlineNewRows(sales, month){
     const m=String(month||'');
-    // Data Lama + snapshot Offline resmi telah menutup Jan–Agustus 2026.
-    // Manual rows backfilled ke rentang ini tetap untuk detail/audit, bukan tambahan omzet.
-    if(m>='2026-01' && m<=ONLINE_HISTORICAL_END) return [];
+    // Snapshot offline terkunci hanya sampai Juli 2026; Agustus ke depan membaca transaksi baru.
+    if(m>='2026-01' && m<OFFLINE_NEW_START) return [];
     return (sales || []).filter(x => x.channel === 'Offline' && monthOf(x.tanggal) === m)
       .map(x => ({
         source:x.source || 'manual', channel:'Offline', tanggal:monthOf(x.tanggal),
@@ -337,5 +337,5 @@
     return [...map.values()].sort((a,b)=>a.channel.localeCompare(b.channel)||a.name.localeCompare(b.name,'id'));
   }
 
-  window.FFCore={norm,monthOf,isMonth,rupiah,esc,findProduct,hppMap,hppFor,expenseMonth,isRangeExpense,isCashExpense,expenseIsInHpp,dedupeOfflineBatchDuplicates,productChannel,isOfflineProduct,isOnlineProduct,offlineOldRows,offlineNewRows,onlineIncomeRows,onlineSellerRows,financeFor,monthsOfData,productSummary,OFFLINE_LOCKED_MONTHLY,OFFLINE_LOCKED_SUMMARY,offlineLockedMonth,offlineLockedFinance,ONLINE_LOCKED_HISTORY,ONLINE_LOCKED_TOTAL,ONLINE_HISTORICAL_END,ONLINE_NEW_START,isOnlineHistoricalMonth,isOnlineNewMonth,ONLINE_OTHER_COST_LOCKED};
+  window.FFCore={norm,monthOf,isMonth,rupiah,esc,findProduct,hppMap,hppFor,expenseMonth,isRangeExpense,isCashExpense,expenseIsInHpp,dedupeOfflineBatchDuplicates,productChannel,isOfflineProduct,isOnlineProduct,offlineOldRows,offlineNewRows,onlineIncomeRows,onlineSellerRows,financeFor,monthsOfData,productSummary,OFFLINE_LOCKED_MONTHLY,OFFLINE_LOCKED_SUMMARY,offlineLockedMonth,offlineLockedFinance,ONLINE_LOCKED_HISTORY,ONLINE_LOCKED_TOTAL,OFFLINE_NEW_START,ONLINE_HISTORICAL_END,ONLINE_NEW_START,isOnlineHistoricalMonth,isOnlineNewMonth,ONLINE_OTHER_COST_LOCKED};
 })();
