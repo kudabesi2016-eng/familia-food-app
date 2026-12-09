@@ -469,6 +469,14 @@ async function loadDashboard(){
       return n;
     };
     const offlineUnitForMonth=(name,m)=>{
+      const normalized=normOfflineName(name);
+      // Cireng Crispy is a separate product from September 2026 onward;
+      // historical periods retain the prior Cireng Biasa mapping.
+      if(m>'2026-08'&&normalized==='cireng crispy'){
+        const p=productMaster.find(x=>normOfflineName(x.nama_produk)==='cireng crispy');
+        const h=p?hppRows.find(x=>String(x.produk_id)===String(p.id)):null;
+        return Number(h?.hpp_unit)>0?Math.round(Number(h.hpp_unit)):null;
+      }
       const target=offlineTarget(name);
       if(m>='2026-01'&&m<='2026-04')return HPP_OFFLINE_OLD[target]??null;
       if(m>='2026-05'&&m<='2026-08')return HPP_OFFLINE_NEW[target]??null;
