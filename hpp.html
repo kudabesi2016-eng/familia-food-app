@@ -534,6 +534,10 @@ Rp0
 <strong id="hasilHppBungkus">Rp0</strong>
 </div>
 
+<div class="result-row">
+<span>HPP Online per Pcs</span>
+<strong id="hasilHppOnlinePcs">Rp0</strong>
+</div>
 <div class="result-row big-result">
 <span>HPP Online per Bungkus</span>
 <strong id="hasilHppBungkusOnline">Rp0</strong>
@@ -888,9 +892,9 @@ return harga * jumlah / 100;
 */
 
 if(nama.includes("plastik")){
-
-return harga * jumlah / 240;
-
+  const unit=String(bahan.satuan||"").toLowerCase();
+  if(/pcs|lembar|buah/.test(unit)) return harga * jumlah;
+  return harga * jumlah / 240;
 }
 
 
@@ -1050,6 +1054,21 @@ rupiah(totalBiayaBahan);
    HITUNG SEMUA
 ========================= */
 
+function biayaPlastikOfflinePerPcs(){
+  return resepProduk.reduce((sum,item)=>{
+    const b=cariBahan(item.bahan_id);
+    if(!b||!String(b.nama_bahan||"").toLowerCase().includes("plastik offline")) return sum;
+    return sum+hitungBiayaResep(item,b);
+  },0);
+}
+function hitungHppOnlineDariProduksi(pcs,isi,overhead){
+  const vacuum=bahanData.find(b=>String(b.nama_bahan||"").toLowerCase().includes("plastik vakum"));
+  const hargaVakum=Number(vacuum?.harga_beli||0);
+  const bahanDasar=Math.max(0,totalBiayaBahan-biayaPlastikOfflinePerPcs());
+  const bahanOnlinePerPcs=bahanDasar+(isi>0?hargaVakum/isi:0);
+  return hitungHppReal(bahanOnlinePerPcs*pcs+overhead,pcs,isi);
+}
+
 function hitungSemua(){
   if(!produkTerpilih) return;
 
@@ -1062,7 +1081,7 @@ function hitungSemua(){
   const biayaBahanBatch = totalBiayaBahan * jumlahHasilProduksi;
   const totalModal = biayaBahanBatch + biayaProduksi;
   const hppOfflinePack = hitungHppReal(totalModal, jumlahHasilProduksi, isi);
-  const hppOnlinePack = hppOfflinePack;
+  const hppOnlinePack = hitungHppOnlineDariProduksi(jumlahHasilProduksi, isi, biayaProduksi);
 
   const hppOfflinePcs = isi > 0 ? hppOfflinePack / isi : 0;
   const hppOnlinePcs = isi > 0 ? hppOnlinePack / isi : 0;
@@ -1078,6 +1097,7 @@ function hitungSemua(){
   document.getElementById("hasilHpp").textContent = rupiah(hppOfflinePcs);
   document.getElementById("hasilIsi").textContent = isi + " pcs";
   document.getElementById("hasilHppBungkus").textContent = rupiah(hppOfflinePack);
+  document.getElementById("hasilHppOnlinePcs").textContent = rupiah(hppOnlinePack/isi);
   document.getElementById("hasilHppBungkusOnline").textContent = rupiah(hppOnlinePack);
   document.getElementById("hasilUntungOffline").textContent = hargaOffline > 0 ? rupiah(untungOffline) : "Belum diisi";
   document.getElementById("hasilUntungOnline").textContent = hargaOnline > 0 ? rupiah(untungOnline) : "Belum diisi";
@@ -1213,7 +1233,7 @@ async function(){
   const biayaBahanBatch = totalBiayaBahan * jumlahHasilProduksi;
   const totalModal = biayaBahanBatch + biayaProduksi;
   const hppOfflinePack = hitungHppReal(totalModal, jumlahHasilProduksi, isi);
-  const hppOnlinePack = hppOfflinePack;
+  const hppOnlinePack = hitungHppOnlineDariProduksi(jumlahHasilProduksi, isi, biayaProduksi);
   const hargaOffline = Number(document.getElementById("hargaOffline").value || 0);
   const hargaOnline = Number(document.getElementById("hargaOnline").value || 0);
 
@@ -1243,7 +1263,8 @@ async function(){
   const deltaPct = oldPack ? (deltaPack / oldPack) * 100 : null;
   const summaryLines = [
     "Produk: " + (produkTerpilih.nama_produk || "-"),
-    "HPP kalkulator: Rp" + Math.round(hppOfflinePack).toLocaleString("id-ID") + "/bungkus",
+    "HPP Offline kalkulator: Rp" + Math.round(hppOfflinePack).toLocaleString("id-ID") + "/bungkus",
+    "HPP Online kalkulator: Rp" + Math.round(hppOnlinePack).toLocaleString("id-ID") + "/bungkus",
     hppLama
       ? "HPP master saat ini: Rp" + Math.round(oldPack).toLocaleString("id-ID") + "/bungkus"
       : "HPP master saat ini: belum ada",
@@ -1267,6 +1288,8 @@ async function(){
     total_modal: totalModal,
     hpp_unit: hppOfflinePack,
     hpp_per_pcs: isi > 0 ? hppOfflinePack / isi : null,
+    hpp_online: hppOnlinePack,
+    hpp_online_per_pcs: isi > 0 ? hppOnlinePack / isi : null,
     harga_offline: hargaOffline > 0 ? hargaOffline : null,
     harga_online: hargaOnline > 0 ? hargaOnline : null,
     untung_offline: untungOffline !== null ? untungOffline : null,
