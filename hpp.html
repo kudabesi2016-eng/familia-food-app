@@ -346,7 +346,7 @@ Pilih Produk
 
 <div class="box">
 <label>Isi per Bungkus</label>
-<div style="font-size:12px;color:#68756e;margin:4px 0 8px;">Untuk Naget: resep sama, pilih jumlah PCS per bungkus.</div>
+<div style="font-size:12px;color:#68756e;margin:4px 0 8px;">Resep Naget per pcs. HPP dihitung dari biaya bahan per pcs × hasil batch; pilih isi bungkus untuk melihat HPP kemasan.</div>
 <select id="isiBungkusSelect">
 <option value="10">10 pcs</option>
 <option value="12">12 pcs</option>
@@ -374,7 +374,7 @@ placeholder="Masukkan jumlah PCS hasil produksi, contoh: 3500 PCS"
 
 <div class="box">
 
-<label>Total Biaya Bahan</label>
+<label>Biaya Bahan per Pcs</label>
 
 <input
 type="text"
@@ -483,7 +483,7 @@ Pilih produk terlebih dahulu.
 
 <div class="result-row">
 
-<span>Total Biaya Bahan</span>
+<span>Biaya Bahan per Pcs</span>
 
 <strong id="hasilBahan">
 Rp0
@@ -1059,7 +1059,8 @@ function hitungSemua(){
 
   const isi = getIsiProduk();
   const biayaProduksi = hitungBiayaProduksi();
-  const totalModal = totalBiayaBahan + biayaProduksi;
+  const biayaBahanBatch = totalBiayaBahan * jumlahHasilProduksi;
+  const totalModal = biayaBahanBatch + biayaProduksi;
   const hppOfflinePack = hitungHppReal(totalModal, jumlahHasilProduksi, isi);
   const hppOnlinePack = hppOfflinePack;
 
@@ -1107,8 +1108,7 @@ document.getElementById("isiBungkusSelect").addEventListener("change", function(
   document.getElementById("hargaOnline").value = variant?.harga_online ?? "";
 
   // Resep Naget selalu mengambil resep dasar Naget 10.
-  const base = getNagetBaseProduct();
-  resepProduk = base ? resepData.filter(r => String(r.produk_id) === String(base.id)) : [];
+  resepProduk = produkTerpilih ? resepData.filter(r => String(r.produk_id) === String(produkTerpilih.id)) : [];
   tampilkanResep();
   hitungSemua();
 });
@@ -1144,8 +1144,7 @@ document.getElementById("produkSelect").addEventListener("change", async functio
     document.getElementById("isiBungkusSelect").value = "10";
 
     produkTerpilih = getNagetVariantBySize(10) || getNagetBaseProduct();
-    const base = getNagetBaseProduct();
-    resepProduk = base ? resepData.filter(r => String(r.produk_id) === String(base.id)) : [];
+    resepProduk = produkTerpilih ? resepData.filter(r => String(r.produk_id) === String(produkTerpilih.id)) : [];
 
     document.getElementById("hargaOffline").value = produkTerpilih?.harga_offline ?? "";
     document.getElementById("hargaOnline").value = produkTerpilih?.harga_online ?? "";
@@ -1211,7 +1210,8 @@ async function(){
   jumlahHasilProduksi = Number(document.getElementById("jumlahProduksi").value || 0);
   const isi = getIsiProduk();
   const biayaProduksi = hitungBiayaProduksi();
-  const totalModal = totalBiayaBahan + biayaProduksi;
+  const biayaBahanBatch = totalBiayaBahan * jumlahHasilProduksi;
+  const totalModal = biayaBahanBatch + biayaProduksi;
   const hppOfflinePack = hitungHppReal(totalModal, jumlahHasilProduksi, isi);
   const hppOnlinePack = hppOfflinePack;
   const hargaOffline = Number(document.getElementById("hargaOffline").value || 0);
@@ -1261,7 +1261,7 @@ async function(){
 
   const dataHpp = {
     produk_id: produkTerpilih.id,
-    total_bahan: totalBiayaBahan,
+    total_bahan: biayaBahanBatch,
     biaya_produksi: biayaProduksi,
     jumlah_batch: jumlahHasilProduksi,
     total_modal: totalModal,
@@ -1650,7 +1650,7 @@ function localNaturalAnswer(q){
 function recipesFor(p){let r=state.recipes.filter(x=>String(x.produk_id)===String(p.id));if(!r.length&&norm(p.nama_produk).includes('naget')){const base=state.products.find(x=>norm(x.nama_produk)==='naget 10'||norm(x.nama_produk)==='naget isi 10');if(base)r=state.recipes.filter(x=>String(x.produk_id)===String(base.id))}return r}
 function priceFor(id){const a=state.averages.find(x=>String(x.id)===String(id));const m=state.materials.find(x=>String(x.id)===String(id));return a?.avg!=null?a.avg:Number(m?.harga_beli||0)}
 function recipeCost(i,price){const q=Number(i.jumlah_pakai||0),m=state.materials.find(x=>String(x.id)===String(i.bahan_id)),n=norm(m?.nama_bahan);if(n.includes('bumbu'))return q<=1?price*q:price*q/100;if(n.includes('plastik'))return price*q/240;return price*q}
-function calc(p){const h=state.hpps.find(x=>String(x.produk_id)===String(p.id));if(!h)return null;let materialTotal=0;for(const i of recipesFor(p))materialTotal+=recipeCost(i,priceFor(i.bahan_id));const oh=Number(h.biaya_produksi||0),batch=Number(h.jumlah_batch||0),isi=Number(p.isi_per_bungkus||10),packs=isi>0?batch/isi:0,total=materialTotal+oh,packHpp=packs>0?total/packs:0;return{product:p,h,materialTotal,oh,batch,isi,total,packHpp,pc:isi?packHpp/isi:0}}
+function calc(p){const h=state.hpps.find(x=>String(x.produk_id)===String(p.id));if(!h)return null;let materialPerPcs=0;for(const i of recipesFor(p))materialPerPcs+=recipeCost(i,priceFor(i.bahan_id));const oh=Number(h.biaya_produksi||0),batch=Number(h.jumlah_batch||0),isi=Number(p.isi_per_bungkus||10),packs=isi>0?batch/isi:0,materialTotal=materialPerPcs*batch,total=materialTotal+oh,packHpp=packs>0?total/packs:0;return{product:p,h,materialPerPcs,materialTotal,oh,batch,isi,total,packHpp,pc:isi?packHpp/isi:0}}
 function affected(c,alerts){const ids=recipesFor(c.product).map(i=>String(i.bahan_id));return alerts.some(a=>ids.includes(String(a.id)))}
 function propose(alerts){const target=findProduct($('hppAiInput').value),all=target?[calc(target)]:state.products.map(calc).filter(Boolean),list=all.filter(c=>!alerts.length||affected(c,alerts));state.proposal={list,alerts};$('hppAiActions').innerHTML='';const box=document.createElement('div');box.className='hpp-ai-actions';const ok=document.createElement('button');ok.className='hpp-ai-action primary';ok.textContent='✅ Konfirmasi simpan HPP';const no=document.createElement('button');no.className='hpp-ai-action';no.textContent='❌ Batal';box.append(ok,no);$('hppAiActions').appendChild(box);addMsg('bot','Simulasi selesai. HPP belum berubah. Saya mempertahankan OH, batch produksi, dan harga jual yang sekarang.');ok.onclick=saveProposal;no.onclick=()=>{$('hppAiActions').innerHTML='';state.proposal=null;addMsg('bot','Dibatalkan. Tidak ada HPP yang diubah.')}}
 async function saveProposal(){if(!state.proposal)return;const list=state.proposal.list;let n=0;try{for(const c of list){const h=c.h,off=Number(h.harga_offline||c.product.harga_offline||0),on=Number(h.harga_online||c.product.harga_online||0);const data={total_bahan:c.materialTotal,biaya_produksi:c.oh,jumlah_batch:c.batch,total_modal:c.total,hpp_unit:c.packHpp,hpp_per_pcs:c.pc,untung_offline:off>0?off-c.packHpp:null,untung_online:on>0?on-c.packHpp:null};const r=await supabaseClient.from('hpp').update(data).eq('id',h.id);if(r.error)throw r.error;n++;state.hpps=state.hpps.map(x=>String(x.id)===String(h.id)?{...x,...data}:x)}const b={...state.baseline};(state.proposal.alerts||[]).forEach(a=>b[a.id]=a.now);saveBaseline(b);state.baseline=b;$('hppAiActions').innerHTML='';state.proposal=null;addMsg('bot','✅ '+n+' HPP diperbarui dari hasil Kalkulator. Harga jual, Penjualan, Rekap, dan transaksi lama tidak diubah.');scan()}catch(e){addMsg('bot','⚠️ Gagal menyimpan hasil HPP: '+e.message)}}
