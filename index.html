@@ -470,9 +470,9 @@ async function loadDashboard(){
     };
     const offlineUnitForMonth=(name,m)=>{
       const normalized=normOfflineName(name);
-      // Cireng Crispy is a separate product from September 2026 onward;
-      // historical periods retain the prior Cireng Biasa mapping.
-      if(m>'2026-08'&&normalized==='cireng crispy'){
+      // Cireng Crispy is a separate product from August 2026 onward;
+      // earlier historical periods retain the prior Cireng Biasa mapping.
+      if(m>='2026-08'&&normalized==='cireng crispy'){
         const p=productMaster.find(x=>normOfflineName(x.nama_produk)==='cireng crispy');
         const h=p?hppRows.find(x=>String(x.produk_id)===String(p.id)):null;
         return Number(h?.hpp_unit)>0?Math.round(Number(h.hpp_unit)):null;
