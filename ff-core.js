@@ -23,7 +23,6 @@
     {m:'2026-05',revenue:17767500,hpp:15491091,grossProfit:2276409,outsideHpp:2490800,result:-214391},
     {m:'2026-06',revenue:21577000,hpp:19354764,grossProfit:2222236,outsideHpp:3853000,result:-1630764},
     {m:'2026-07',revenue:24144500,hpp:21640131,grossProfit:2504369,outsideHpp:5795500,result:-3291131},
-    {m:'2026-08',revenue:0,hpp:0,grossProfit:0,outsideHpp:0,result:0}
   ]);
   const OFFLINE_LOCKED_SUMMARY = Object.freeze(
     OFFLINE_LOCKED_MONTHLY.reduce((a,r)=>({
@@ -52,14 +51,14 @@
 
   /* =====================================================
      LOCKED ONLINE HISTORICAL BASIS
-     Jan–Agustus 2026. These are business-approved audit
+     January–July 2026. New input starts in August.
      values and must not be changed without approval.
   ===================================================== */
   const ONLINE_LOCKED_HISTORY = Object.freeze({10:16,12:7292,20:211,25:293,30:90,40:67,50:116});
-  const ONLINE_LOCKED_TOTAL = 8085;
+  const ONLINE_LOCKED_TOTAL = 6399;
   const OFFLINE_NEW_START = '2026-08';
-  const ONLINE_HISTORICAL_END = '2026-08';
-  const ONLINE_NEW_START = '2026-09';
+  const ONLINE_HISTORICAL_END = '2026-07';
+  const ONLINE_NEW_START = '2026-08';
   const ONLINE_OTHER_COST_LOCKED = 35293500;
   const isOnlineHistoricalMonth = month => String(month||'') >= '2026-01' && String(month||'') <= ONLINE_HISTORICAL_END;
   const isOnlineNewMonth = month => String(month||'') >= ONLINE_NEW_START;
