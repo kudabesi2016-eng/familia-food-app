@@ -176,7 +176,7 @@
       (x.source === 'seller_center' && isOnlineNewMonth(month) && (x.uang_bersih != null || (Number(x.qty||0)<=0 && Number(x.quantity_return||0)>0)))
     )).map(x => {
       const returnOnly=x.source==='seller_center' && Number(x.qty||0)<=0 && Number(x.quantity_return||0)>0;
-      const revenue=returnOnly?0:Number(x.omzet_produk||0);
+      const revenue=returnOnly?0:Number(x.order_amount ?? x.omzet_produk ?? 0);
       return {
         source:x.source, channel:'Online', tanggal:monthOf(x.tanggal), product_id:x.produk_id,
         product_name:x.product_name || '-', qty:Number(x.qty || 0), revenue,
