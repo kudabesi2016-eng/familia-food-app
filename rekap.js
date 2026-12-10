@@ -323,7 +323,7 @@ function onlineFinance(m){
   const onlineExpense=onlineExpenseRows.reduce((a,x)=>a+Math.round(Number(x.nominal||0)),0);
 
   const totalRev=histRev+newRev;
-  const totalFee=histFee+newFee+onlineExpense;
+  const totalFee=histFee+newFee;
   const totalNet=histNet+newNet-onlineExpense;
   return [totalRev,totalFee,totalNet,0,0];
 }
