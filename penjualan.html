@@ -1021,7 +1021,7 @@ document.getElementById('offlineHistoryRefresh')?.addEventListener('click',refre
   });
 })();
 async function loadProducts(){const [r,h]=await Promise.all([supabaseClient.from('produk').select('*').order('id',{ascending:true}),supabaseClient.from('hpp').select('*')]);if(r.error)throw r.error;if(h.error)throw h.error;products=r.data||[];window.products=products;window.importHppRows=h.data||[];renderProductOptions();}
-function importHppFor(r){const pid=r?.produk_id;if(pid==null)return null;const h=(window.importHppRows||[]).find(x=>String(x.produk_id)===String(pid));if(!h)return null;if(h.hpp_online!=null&&Number.isFinite(Number(h.hpp_online)))return Number(h.hpp_online);if(h.harga_online!=null&&h.untung_online!=null){const v=Number(h.harga_online)-Number(h.untung_online);if(Number.isFinite(v)&&v>=0)return v;}if(h.hpp_unit!=null&&Number.isFinite(Number(h.hpp_unit)))return Number(h.hpp_unit);return null;}
+function importHppFor(r){const pid=r?.produk_id;if(pid!=null){const h=(window.importHppRows||[]).find(x=>String(x.produk_id)===String(pid));if(h){if(h.hpp_online!=null&&Number.isFinite(Number(h.hpp_online)))return Number(h.hpp_online);if(h.harga_online!=null&&h.untung_online!=null){const v=Number(h.harga_online)-Number(h.untung_online);if(Number.isFinite(v)&&v>=0)return v;}if(h.hpp_unit!=null&&Number.isFinite(Number(h.hpp_unit)))return Number(h.hpp_unit);}}const qty=Number(r?.qty||0);const stored=Number(r?.modal_hpp??r?.hpp);return qty>0&&Number.isFinite(stored)&&stored>0?stored/qty:null;}
 function selectedProduct(){return products.find(p=>String(p.id)===$('produk').value)}
 function makeOfflineOrderId(){return 'OFF-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,7).toUpperCase();}
 function ensureOfflineOrder(nama,tanggal){
@@ -1366,9 +1366,11 @@ async function load(){
   displaySales=allSales.filter(s=>!['online_resi','online_pencairan'].includes(String(s.source||'')));
   sales=displaySales.map(s=>{
     const p=s.produk_id?pmap[String(s.produk_id)]:mapOnlineProduct(s.product_name||'');
-    const hpp=hppOnlineFor(p);
     const qty=Number(s.qty||0);
-    const totalModal=hpp!=null?qty*hpp:null;
+    const savedModal=Number(s.modal_hpp??s.hpp);
+    const hasSavedModal=Number.isFinite(savedModal)&&savedModal>0;
+    const hpp=hppOnlineFor(p)??(hasSavedModal&&qty>0?savedModal/qty:null);
+    const totalModal=hpp!=null?qty*hpp:(hasSavedModal?savedModal:null);
     const net=s.uang_bersih!=null?Number(s.uang_bersih):null;
     const profit=net!=null&&totalModal!=null?net-totalModal:null;
     return {...s,produk:p,computed_hpp:hpp,computed_modal:totalModal,computed_profit:profit};
