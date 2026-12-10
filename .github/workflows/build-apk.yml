@@ -33,7 +33,7 @@ jobs:
       - name: Deep Integration Smoke Test
         run: node scripts/deep-integration-smoke.mjs
 
-      - name: Live Supabase Integration Test
+      - name: Supabase Anonymous Access Security Check
         run: node scripts/live-supabase-test.mjs
 
   android:
