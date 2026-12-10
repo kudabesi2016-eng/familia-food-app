@@ -242,6 +242,9 @@
     return {rows:kept, duplicateIds};
   }
 
+  function isOnlineExpense(x){
+    return norm(x?.kategori) === 'retur produk online';
+  }
   function expenseIsInHpp(x){
     return String(x?.kategori || '').trim().toLowerCase() === 'bahan baku';
   }
@@ -269,7 +272,7 @@
         else hppKnown=false;
         productRows.push({...r, knownHpp:channelMapped && r.knownHpp});
       }
-      const ex = (expenses || []).filter(x => expenseMonth(x) === month && isCashExpense(x));
+      const ex = (expenses || []).filter(x => expenseMonth(x) === month && isCashExpense(x) && !isOnlineExpense(x));
       const expenseTotal = ex.reduce((a,x)=>a+Number(x.nominal||0),0);
       expenseInHpp = ex.reduce((sum,row)=>{
         const nominal=Math.max(0,Number(row.nominal||0));
@@ -290,7 +293,11 @@
       const fin = onlineIncomeRows(sales,month);
       rev += fin.reduce((a,x)=>a+x.revenue,0);
       net += fin.reduce((a,x)=>a+x.net,0);
-      out += fin.reduce((a,x)=>a+x.fee,0);
+      const onlineExpenseRows=(expenses||[]).filter(x=>expenseMonth(x)===month && isCashExpense(x) && isOnlineExpense(x));
+      const onlineExpenseTotal=onlineExpenseRows.reduce((a,x)=>a+Math.max(0,Number(x.nominal||0)),0);
+      out += fin.reduce((a,x)=>a+x.fee,0)+onlineExpenseTotal;
+      net -= onlineExpenseTotal;
+      expenseOutsideHpp += onlineExpenseTotal;
       for(const x of onlineSellerRows(sales,month)) productRows.push({channel:'Online',...x});
       const detail = onlineSellerRows(sales,month);
       if(fin.length){
@@ -341,5 +348,5 @@
     return [...map.values()].sort((a,b)=>a.channel.localeCompare(b.channel)||a.name.localeCompare(b.name,'id'));
   }
 
-  window.FFCore={norm,monthOf,isMonth,rupiah,esc,findProduct,hppMap,hppFor,expenseMonth,isRangeExpense,isCashExpense,expenseIsInHpp,dedupeOfflineBatchDuplicates,productChannel,isOfflineProduct,isOnlineProduct,offlineOldRows,offlineNewRows,onlineIncomeRows,onlineSellerRows,financeFor,monthsOfData,productSummary,OFFLINE_LOCKED_MONTHLY,OFFLINE_LOCKED_SUMMARY,offlineLockedMonth,offlineLockedFinance,ONLINE_LOCKED_HISTORY,ONLINE_LOCKED_TOTAL,OFFLINE_NEW_START,ONLINE_HISTORICAL_END,ONLINE_NEW_START,isOnlineHistoricalMonth,isOnlineNewMonth,ONLINE_OTHER_COST_LOCKED};
+  window.FFCore={norm,monthOf,isMonth,rupiah,esc,findProduct,hppMap,hppFor,expenseMonth,isRangeExpense,isCashExpense,isOnlineExpense,expenseIsInHpp,dedupeOfflineBatchDuplicates,productChannel,isOfflineProduct,isOnlineProduct,offlineOldRows,offlineNewRows,onlineIncomeRows,onlineSellerRows,financeFor,monthsOfData,productSummary,OFFLINE_LOCKED_MONTHLY,OFFLINE_LOCKED_SUMMARY,offlineLockedMonth,offlineLockedFinance,ONLINE_LOCKED_HISTORY,ONLINE_LOCKED_TOTAL,OFFLINE_NEW_START,ONLINE_HISTORICAL_END,ONLINE_NEW_START,isOnlineHistoricalMonth,isOnlineNewMonth,ONLINE_OTHER_COST_LOCKED};
 })();
