@@ -166,7 +166,7 @@ td{padding:9px;border-bottom:1px solid #e6eee9;vertical-align:top}
     <div class="field">
       <label>Kategori</label>
       <select id="expenseMasterCategory">
-        <option>Bahan Baku</option><option>Operasional</option><option>Gaji</option><option>Alat & Perlengkapan</option><option>Retur</option><option>Lainnya</option>
+        <option>Bahan Baku</option><option>Operasional</option><option>Gaji</option><option>Alat & Perlengkapan</option><option>Retur</option><option>Retur Produk Online</option><option>Lainnya</option>
       </select>
     </div>
     <div class="field">
@@ -191,7 +191,7 @@ td{padding:9px;border-bottom:1px solid #e6eee9;vertical-align:top}
       <div class="note">Masukkan satu transaksi pengeluaran lalu tambahkan beberapa item. Setiap item punya <b>qty, satuan, harga satuan, dan subtotal sendiri</b>. Total transaksi tersimpan satu kali agar Rekap tidak menggandakan pengeluaran.</div>
       <div class="grid" style="margin-top:12px">
         <div class="field"><label>Tanggal / Periode</label><input id="expDate" type="date"></div>
-        <div class="field"><label>Kategori Pengeluaran</label><select id="expCategory"><option>Bahan Baku</option><option>Operasional</option><option>Gaji</option><option>Alat & Perlengkapan</option><option>Retur</option><option>Lainnya</option></select></div>
+        <div class="field"><label>Kategori Pengeluaran</label><select id="expCategory"><option>Bahan Baku</option><option>Operasional</option><option>Gaji</option><option>Alat & Perlengkapan</option><option>Retur</option><option>Retur Produk Online</option><option>Lainnya</option></select></div>
         <div class="field full" style="grid-column:1/-1">
           <div class="notice ok">💡 Pengeluaran baru di sini adalah <b>pengeluaran tunai/biaya usaha</b>. Pencatatan <b>Hutang/Piutang</b> dilakukan hanya di menu Hutang &amp; Piutang, supaya tidak tercampur dan tidak menggandakan pengeluaran.</div>
         </div>
@@ -612,7 +612,7 @@ async function loadExpenseItems(){
 let expenseMasterEditId=null;
 let expenseMasterRows=[];
 
-let EXPENSE_MASTER_CATEGORIES=['Bahan Baku','Operasional','Gaji','Alat & Perlengkapan','Retur','Lainnya'];
+let EXPENSE_MASTER_CATEGORIES=['Bahan Baku','Operasional','Gaji','Alat & Perlengkapan','Retur','Retur Produk Online','Lainnya'];
 let expenseCategoryMasterRows=[];
 
 async function loadExpenseCategoryMaster(){
