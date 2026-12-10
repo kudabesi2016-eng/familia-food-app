@@ -290,37 +290,41 @@ function offlineFinance(m){
 function onlineFinance(m){
   const rows=(sales||[]).filter(x=>String(x.channel||'')==='Online' && monthOfSaleRow(x)===m);
 
-  // DATA LAMA ONLINE: Income/Settlement historis.
+  // Data historis yang sudah tersimpan sebagai ringkasan keuangan.
   const hist=rows.filter(x=>String(x.source||'')==='online_standard_finance');
   const histRev=hist.reduce((a,x)=>a+Number(x.omzet_produk||0),0);
   const histFee=hist.reduce((a,x)=>a+Number(x.biaya_platform||0),0);
   const histNet=hist.reduce((a,x)=>a+Number(x.uang_bersih||0),0);
 
-  // DATA TRANSAKSI ONLINE BARU: Produk keluar + penerimaan uang.
-  // Keduanya ditambahkan ke data lama, bukan menggantikan data lama.
-  const newProducts=rows.filter(x=>String(x.source||'')==='online_batch' && isOnlineNewMonth(m));
-  const newCash=rows.filter(x=>String(x.source||'')==='online_pencairan' && isOnlineNewMonth(m));
-  const sellerNew=rows.filter(x=>String(x.source||'')==='seller_center' && isOnlineNewMonth(m));
-  const sellerNet=sellerNew.filter(x=>x.uang_bersih!=null);
-  const manualNew=rows.filter(x=>String(x.source||'')==='manual' && isOnlineNewMonth(m));
+  // Impor Seller Center memuat rincian produk dan bagian pendapatan.
+  // Income-only berisi baris pendapatan yang tidak punya pasangan produk.
+  // Keduanya dijumlahkan, tetapi baris Seller Center tanpa alokasi pencairan
+  // dikecualikan agar pemasukan dan potongan tidak dihitung dua kali.
+  const sellerRows=rows.filter(x=>String(x.source||'')==='seller_center' && isOnlineNewMonth(m));
+  const sellerFinance=sellerRows.filter(x=>x.uang_bersih!=null);
+  const incomeRows=rows.filter(x=>String(x.source||'')==='income_tiktok_pesanan' && isOnlineNewMonth(m));
+  const hasImportedFinance=sellerFinance.length>0 || incomeRows.length>0;
+  const importedRows=[...sellerFinance,...incomeRows];
+  const importedRev=importedRows.reduce((a,x)=>a+Number(x.order_amount ?? x.omzet_produk ?? x.total ?? 0),0);
+  const importedFee=importedRows.reduce((a,x)=>a+Number(x.biaya_platform||0),0);
+  const importedNet=importedRows.reduce((a,x)=>a+Number(x.uang_bersih||0),0);
 
-  const newNetKnown=newCash.length>0 || sellerNet.length>0 || manualNew.length>0;
+  // Sumber pencatatan baru dipakai hanya jika belum ada impor laporan pendapatan.
+  const newCash=rows.filter(x=>String(x.source||'')==='online_pencairan' && isOnlineNewMonth(m));
+  const manualNew=rows.filter(x=>String(x.source||'')==='manual' && isOnlineNewMonth(m));
+  const manualRev=manualNew.reduce((a,x)=>a+Number(x.omzet_produk ?? x.total ?? 0),0);
+  const manualFee=manualNew.reduce((a,x)=>a+Number(x.biaya_platform||0),0);
+  const manualNet=manualNew.reduce((a,x)=>a+Number(x.uang_bersih ?? x.omzet_produk ?? x.total ?? 0),0);
   const cashNet=newCash.reduce((a,x)=>a+Number(x.uang_bersih ?? x.omzet_produk ?? 0),0);
-  const sellerCash=sellerNet.reduce((a,x)=>a+Number(x.uang_bersih||0),0);
-  const manualCash=manualNew.reduce((a,x)=>a+Number(x.uang_bersih ?? x.omzet_produk ?? x.total ?? 0),0);
-  const newNet=(newCash.length?cashNet:sellerCash)+manualCash;
+  const newRev=hasImportedFinance?importedRev:(newCash.length?cashNet:manualRev);
+  const newFee=hasImportedFinance?importedFee:(manualNew.length?manualFee:0);
+  const newNet=hasImportedFinance?importedNet:(newCash.length?cashNet:manualNet);
   const onlineExpenseRows=(expenses||[]).filter(x=>String(x.periode||'').trim()===m && isCashExpense(x) && isOnlineExpense(x));
   const onlineExpense=onlineExpenseRows.reduce((a,x)=>a+Math.round(Number(x.nominal||0)),0);
 
-  // TRANSAKSI ONLINE BARU:
-  // Nilai yang dicatat di "Penerimaan Uang Online" sudah merupakan
-  // UANG BERSIH setelah seluruh potongan online. Jadi tidak ada
-  // perhitungan potongan lagi untuk transaksi baru.
-  // Untuk rekap, nilai penerimaan baru diperlakukan sebagai pemasukan
-  // yang sudah bersih, lalu profit = uang bersih - modal.
-  const totalRev=histRev+(newNetKnown?newNet:0);
-  const totalNet=histNet+(newNetKnown?newNet:0)-onlineExpense;
-  const totalFee=histFee+onlineExpense;
+  const totalRev=histRev+newRev;
+  const totalFee=histFee+newFee+onlineExpense;
+  const totalNet=histNet+newNet-onlineExpense;
   return [totalRev,totalFee,totalNet,0,0];
 }
 
