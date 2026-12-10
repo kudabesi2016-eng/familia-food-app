@@ -140,7 +140,7 @@ body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#333}
   <div class="status" id="statusBox"><strong>Status:</strong> <span id="statusText">Memuat data dari database...</span></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase.js?v=20261121-auth"></script><script src="app-settings.js"></script><script src="ff-core.js?v=20261210-online-return"></script>
+<script src="supabase.js?v=20261121-auth"></script><script src="app-settings.js"></script><script src="ff-core.js?v=20261210-online-expense"></script>
 <script>
 const rupiah=n=>"Rp "+Math.round(Number(n)||0).toLocaleString("id-ID");
 const num=n=>Number(n)||0;
@@ -391,6 +391,7 @@ async function loadDashboard(){
         cara!=='hutang' &&
         kategori!=='pembayaran hutang';
     });
+    const isOnlineExpenseRow=x=>String(x?.kategori||'').trim().toLowerCase()==='retur produk online';
     const expenseItemsByParent=new Map();
     expenseItemRows.forEach(item=>{
       const key=String(item.pengeluaran_id);
@@ -584,7 +585,8 @@ async function loadDashboard(){
     const onFee=onOldFee+onNewFee;
     const onNetBeforeOther=onOldNet+onNewNet;
     const onHpp=onOldHpp+onNewHpp;
-    const onOtherCost=(onNetBeforeOther>0 || onHpp>0) ? ONLINE_OTHER_COST_LOCKED : 0;
+    const onOnlineExpense=validExpenseRows.filter(isOnlineExpenseRow).reduce((s,x)=>s+Math.max(0,Math.round(num(x.nominal))),0);
+    const onOtherCost=((onNetBeforeOther>0 || onHpp>0) ? ONLINE_OTHER_COST_LOCKED : 0)+onOnlineExpense;
     // Uang Bersih Online = penerimaan setelah potongan platform.
     // Biaya Online Lainnya ditampilkan terpisah dan hanya dikurangi saat Profit Final.
     const onNet=onNetBeforeOther;
@@ -604,7 +606,7 @@ async function loadDashboard(){
     // Snapshot Jan–Juli sudah mencakup beban periode tersebut.
     // Mulai Agustus, tambahkan pengeluaran tunai di luar Bahan Baku.
     const offNewExpenseRows=validExpenseRows
-      .filter(x=>String(x.periode||'').trim()>=OFFLINE_NEW_START);
+      .filter(x=>String(x.periode||'').trim()>=OFFLINE_NEW_START && !isOnlineExpenseRow(x));
     const offNewOutsideExpense=offNewExpenseRows.reduce((sum,x)=>{
       const nominal=Math.max(0,Math.round(num(x.nominal)));
       return sum+Math.max(0,nominal-expenseHppAmount(x));
@@ -622,7 +624,7 @@ async function loadDashboard(){
 
     // GABUNGAN: gunakan ringkasan Offline terkunci + perhitungan Online.
     const totalRevenue=dashboardOffRevenue+onRevenue;
-    const totalOut=dashboardOffExpense+onFee+((onNet>0 || onHpp>0) ? ONLINE_OTHER_COST_LOCKED : 0);
+    const totalOut=dashboardOffExpense+onFee+onOtherCost;
     const totalNet=totalRevenue-totalOut;
     const totalHpp=(dashboardOffHpp+onHpp);
     const overallProfitKnown=true;
