@@ -13,7 +13,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <script src="ff-core.js?v=20261210-online-expense"></script>
 <script>window.__REKAP_JS_LOADED=false;</script>
-<script src="rekap.js?v=20261210-online-expense"></script>
+<script src="rekap.js?v=20261210-online-fee"></script>
 
 <style>
 :root{
@@ -1007,12 +1007,21 @@ td{
       }
 
       function onlineFinance(m){
-        const hist=sales.filter(x=>x.channel==='Online'&&x.source==='online_standard_finance'&&monthOf(x.tanggal)===m);
-        const cash=sales.filter(x=>x.channel==='Online'&&x.source==='online_pencairan'&&monthOf(x.tanggal)===m);
-        const manual=sales.filter(x=>x.channel==='Online'&&x.source==='manual'&&monthOf(x.tanggal)===m);
-        const rev=hist.reduce((a,x)=>a+safeNum(x.omzet_produk),0)+cash.reduce((a,x)=>a+safeNum(x.uang_bersih??x.omzet_produk??x.total),0)+manual.reduce((a,x)=>a+safeNum(x.omzet_produk??x.total),0);
-        const fee=hist.reduce((a,x)=>a+safeNum(x.biaya_platform),0);
-        const net=hist.reduce((a,x)=>a+safeNum(x.uang_bersih),0)+cash.reduce((a,x)=>a+safeNum(x.uang_bersih??x.omzet_produk??x.total),0)+manual.reduce((a,x)=>a+safeNum(x.uang_bersih??x.total),0);
+        const rows=sales.filter(x=>x.channel==='Online'&&monthOf(x.tanggal)===m);
+        const hist=rows.filter(x=>x.source==='online_standard_finance');
+        const seller=rows.filter(x=>x.source==='seller_center'&&m>='2026-08'&&x.uang_bersih!=null);
+        const income=rows.filter(x=>x.source==='income_tiktok_pesanan'&&m>='2026-08');
+        const imported=[...seller,...income];
+        const hasImported=imported.length>0;
+        const cash=rows.filter(x=>x.source==='online_pencairan');
+        const manual=rows.filter(x=>x.source==='manual');
+        const rev=hist.reduce((a,x)=>a+safeNum(x.omzet_produk),0)+(hasImported
+          ? imported.reduce((a,x)=>a+safeNum(x.order_amount??x.omzet_produk??x.total),0)
+          : cash.reduce((a,x)=>a+safeNum(x.uang_bersih??x.omzet_produk??x.total),0)+manual.reduce((a,x)=>a+safeNum(x.omzet_produk??x.total),0));
+        const fee=hist.reduce((a,x)=>a+safeNum(x.biaya_platform),0)+(hasImported?imported.reduce((a,x)=>a+safeNum(x.biaya_platform),0):manual.reduce((a,x)=>a+safeNum(x.biaya_platform),0));
+        const net=hist.reduce((a,x)=>a+safeNum(x.uang_bersih),0)+(hasImported
+          ? imported.reduce((a,x)=>a+safeNum(x.uang_bersih),0)
+          : cash.reduce((a,x)=>a+safeNum(x.uang_bersih??x.omzet_produk??x.total),0)+manual.reduce((a,x)=>a+safeNum(x.uang_bersih??x.total),0));
         return [rev,fee,net];
       }
       function onlineHpp(m){
