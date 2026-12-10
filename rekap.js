@@ -914,7 +914,7 @@ window.viewOnlineMonth=function(m){
     .sort((a,b)=>String(a.tanggal||'').localeCompare(String(b.tanggal||''))||String(a.source||'').localeCompare(String(b.source||'')));
   const financeValues=onlineFinance(month);
   const h=hppForChannel(month);
-  const hppKnown=!!(h&&h.known&&h.measured);
+  const hppKnown=!!(h&&h.known);
   const modal=hppKnown?Number(h.total):null;
   const profit=modal!==null?Number(financeValues[2])-modal:null;
   const margin=profit!==null&&Number(financeValues[2])?profit/Number(financeValues[2])*100:null;
