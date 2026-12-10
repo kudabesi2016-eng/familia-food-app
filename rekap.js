@@ -1512,7 +1512,8 @@ function buildTransactionRecapRows(){
       const raw=(x.modal_hpp!=null?x.modal_hpp:(x.hpp!=null?x.hpp:(Number(x.qty||0)*Number(x.hpp||0))));
       nominal=Math.round(Number(raw)||0);
     }else if(isOnlineFinance){
-      nominal=Math.round(Number(x.uang_bersih ?? x.omzet_produk ?? x.total ?? 0));
+      // Rekap transaksi memisahkan pemasukan bruto dan potongan platform.
+      nominal=Math.round(Number(x.omzet_produk ?? x.order_amount ?? x.total ?? x.uang_bersih ?? 0));
     }else{
       nominal=Math.round(Number(x.omzet_produk ?? x.total ?? (Number(x.qty||0)*Number(x.harga||0) ?? 0)));
     }
@@ -1550,6 +1551,33 @@ function buildTransactionRecapRows(){
       key:'sale-'+(x.id??i),period:m,date:String(x.tanggal||m),
       channel,type,source:trxSourceLabel(x,'sale'),detail,qty,nominal
     });
+
+    // Biaya platform adalah transaksi Pengeluaran tersendiri supaya filter
+    // Online • Pengeluaran menampilkan potongan marketplace per baris.
+    const financeSource=['online_standard_finance','seller_center','income_tiktok_pesanan','manual'].includes(src);
+    const feeAmount=financeSource?Math.round(Number(x.biaya_platform||0)):0;
+    if(channel==='Online' && feeAmount!==0){
+      rows.push({
+        key:'online-fee-'+(x.id??i),period:m,date:String(x.tanggal||m),channel:'Online',
+        type:feeAmount>0?'Pengeluaran':'Pemasukan',
+        source:feeAmount>0?'Potongan Online Shop':'Koreksi Potongan Online Shop',
+        detail:[product||variation||'Transaksi Online',x.order_id?'Order '+x.order_id:''].filter(Boolean).join(' • '),
+        qty:0,nominal:Math.abs(feeAmount)
+      });
+    }
+
+    // Seller Center menyimpan produk/HPP dan alokasi keuangan pada baris yang
+    // sama. Buat baris pemasukan bruto terpisah agar kedua sisi bisa diaudit.
+    if(channel==='Online' && src==='seller_center' && x.uang_bersih!=null){
+      const gross=Math.round(Number(x.order_amount??x.omzet_produk??x.total??0));
+      if(gross!==0)rows.push({
+        key:'online-revenue-'+(x.id??i),period:m,date:String(x.tanggal||m),channel:'Online',
+        type:gross>0?'Pemasukan':'Pengeluaran',
+        source:'Pemasukan Online • Seller Center',
+        detail:[product||variation||'Transaksi Online',x.order_id?'Order '+x.order_id:''].filter(Boolean).join(' • '),
+        qty:0,nominal:Math.abs(gross)
+      });
+    }
   });
 
   groupedOffline.forEach(g=>{
@@ -1578,9 +1606,11 @@ function buildTransactionRecapRows(){
     const itemSummary=items.length
       ? ' • '+items.slice(0,4).map(it=>String(it.nama_item||'Item')).join(', ')+(items.length>4?' …':'')
       : '';
+    const online=isOnlineExpense(x);
     rows.push({
       key:'exp-'+(x.id??i),period:m,date:String(x.tanggal||x.periode||m),
-      channel:'Offline',type:'Pengeluaran',source:'Pengeluaran Utama',
+      channel:online?'Online':'Offline',type:'Pengeluaran',
+      source:online?'Pengeluaran Online':'Pengeluaran Utama',
       detail:[x.kategori,x.keterangan].filter(Boolean).join(' • ')+itemSummary||'Pengeluaran',
       qty:0,nominal
     });
