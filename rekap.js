@@ -781,7 +781,7 @@ function renderCards(){
       if(marginEl)marginEl.textContent='—';
       return;
     }
-    const hppKnown=!!(h&&h.known&&h.measured);
+    const hppKnown=!!(h&&h.known);
     const gross=hppKnown?Number(v[0])-Number(h.total):null;
     const outside=Number(v[3]||0);
     const result=gross!==null?gross-outside:null;
