@@ -259,6 +259,9 @@ function isCashExpense(x){
   if(kategori==='pembayaran hutang')return false;
   return true;
 }
+function isOnlineExpense(x){
+  return String(x?.kategori||'').trim().toLowerCase()==='retur produk online';
+}
 function offlineExpenseHppAmount(row){
   const nominal=Math.max(0,Math.round(Number(row?.nominal||0)));
   const items=(expenseItems||[]).filter(item=>String(item.pengeluaran_id)===String(row?.id));
@@ -273,7 +276,7 @@ function offlineExpenseHppAmount(row){
 function offlineFinance(m){
   const oldRows=(olds||[]).filter(x=>String(x.periode||'').slice(0,7)===m && isOfflineLegacyHistoricalRow(x));
   const newRows=offlineNewRowsForMonth(m);
-  const expenseRows=(expenses||[]).filter(x=>String(x.periode||'').trim()===m && isCashExpense(x));
+  const expenseRows=(expenses||[]).filter(x=>String(x.periode||'').trim()===m && isCashExpense(x) && !isOnlineExpense(x));
   const oldRev=oldRows.reduce((a,x)=>a+Math.round(Number(x.nominal ?? x.omzet ?? x.total ?? 0)),0);
   const newRev=newRows.reduce((a,x)=>a+Math.round(Number(x.omzet_produk ?? (Number(x.qty||0)*Number(x.harga||0)))),0);
   const rev=oldRev+newRev;
@@ -306,6 +309,8 @@ function onlineFinance(m){
   const sellerCash=sellerNet.reduce((a,x)=>a+Number(x.uang_bersih||0),0);
   const manualCash=manualNew.reduce((a,x)=>a+Number(x.uang_bersih ?? x.omzet_produk ?? x.total ?? 0),0);
   const newNet=(newCash.length?cashNet:sellerCash)+manualCash;
+  const onlineExpenseRows=(expenses||[]).filter(x=>String(x.periode||'').trim()===m && isCashExpense(x) && isOnlineExpense(x));
+  const onlineExpense=onlineExpenseRows.reduce((a,x)=>a+Math.round(Number(x.nominal||0)),0);
 
   // TRANSAKSI ONLINE BARU:
   // Nilai yang dicatat di "Penerimaan Uang Online" sudah merupakan
@@ -314,8 +319,8 @@ function onlineFinance(m){
   // Untuk rekap, nilai penerimaan baru diperlakukan sebagai pemasukan
   // yang sudah bersih, lalu profit = uang bersih - modal.
   const totalRev=histRev+(newNetKnown?newNet:0);
-  const totalNet=histNet+(newNetKnown?newNet:0);
-  const totalFee=histFee;
+  const totalNet=histNet+(newNetKnown?newNet:0)-onlineExpense;
+  const totalFee=histFee+onlineExpense;
   return [totalRev,totalFee,totalNet,0,0];
 }
 
@@ -622,7 +627,7 @@ function updateChannelUI(){
   const offline=$('channel').value==='Offline';
   $('pageTitle').textContent=offline?'📊 Rekap Offline':'📊 Rekap Online';
   $('pageSub').textContent=offline?'Rekap penjualan Offline Familia Food per bulan.':'Rekap penjualan Online Shop Familia Food per bulan.';
-  $('outLabel').textContent=offline?'Beban di luar HPP':'Potongan Online Shop';
+  $('outLabel').textContent=offline?'Beban di luar HPP':'Biaya & Pengeluaran Online';
   const netLabel=$('netLabel'), profitLabel=$('profitLabel');
   if(netLabel)netLabel.textContent=offline?'Laba Kotor':'Uang Bersih yang Diterima';
   if(profitLabel)profitLabel.textContent=offline?'Hasil Usaha':'Profit';
