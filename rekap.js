@@ -235,7 +235,7 @@ const label = m => {
 
 function exactExpenseMonth(row){
   const period=String(row?.periode||'').trim();
-  return /^\\d{4}-\\d{2}$/.test(period)?period:'';
+  return /^\d{4}-\d{2}$/.test(period)?period:'';
 }
 
 function monthOfSaleRow(x){
