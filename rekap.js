@@ -918,6 +918,9 @@ window.viewOnlineMonth=function(m){
   const hppKnown=!!(h&&h.known);
   const modal=hppKnown?Number(h.total):null;
   const unmatchedPayoutCount=rows.filter(x=>String(x.source||'')==='seller_center'&&x.uang_bersih==null).length;
+  const unmatchedSellerOrderIds=new Set(rows.filter(x=>String(x.source||'')==='seller_center'&&x.uang_bersih==null&&String(x.order_id||'').trim()).map(x=>String(x.order_id).trim()));
+  const incomeOrderIds=new Set(rows.filter(x=>String(x.source||'')==='income_tiktok_pesanan'&&String(x.order_id||'').trim()).map(x=>String(x.order_id).trim()));
+  const unmatchedOrdersWithIncomeId=[...unmatchedSellerOrderIds].filter(id=>incomeOrderIds.has(id)).length;
   const profit=modal!==null&&unmatchedPayoutCount===0?Number(financeValues[2])-modal:null;
   const margin=profit!==null&&Number(financeValues[2])?profit/Number(financeValues[2])*100:null;
   const productSources=new Set(['seller_center','online_standard_product','online_batch','manual']);
@@ -957,7 +960,7 @@ window.viewOnlineMonth=function(m){
   const detailNet=financeRows.reduce((a,x)=>a+(x.net??0),0);
   const detailHpp=detailRows.reduce((a,x)=>a+(x.hpp??0),0);
   if(title)title.textContent='📋 Detail Rekap Online • '+label(month);
-  if(note)note.innerHTML='Rincian menggabungkan laporan pendapatan dan baris produk. Nilai keuangan baris tanpa pasangan produk tetap terlihat; HPP/profit per baris hanya tersedia bila datanya ada. Ringkasan mengikuti total Rekap bulanan.'+(repeatedSourceRows?'<br><b>Perlu verifikasi sumber:</b> '+repeatedSourceRows.toLocaleString('id-ID')+' baris dengan penanda nilai identik tetap dihitung sesuai isi file laporan.':'')+(unmatchedPayoutCount?'<br><b>Perlu dicocokkan:</b> '+unmatchedPayoutCount.toLocaleString('id-ID')+' baris produk Seller Center belum memiliki nilai pencairan. Baris bertanda * menampilkan omzet produk dari Seller Center, tetapi tidak dimasukkan ke total pemasukan/potongan/uang bersih sampai pencairannya cocok.':'');
+  if(note)note.innerHTML='Rincian menggabungkan laporan pendapatan dan baris produk. Nilai keuangan baris tanpa pasangan produk tetap terlihat; HPP/profit per baris hanya tersedia bila datanya ada. Ringkasan mengikuti total Rekap bulanan.'+(repeatedSourceRows?'<br><b>Perlu verifikasi sumber:</b> '+repeatedSourceRows.toLocaleString('id-ID')+' baris dengan penanda nilai identik tetap dihitung sesuai isi file laporan.':'')+(unmatchedPayoutCount?'<br><b>Perlu dicocokkan:</b> '+unmatchedPayoutCount.toLocaleString('id-ID')+' baris produk dari '+unmatchedSellerOrderIds.size.toLocaleString('id-ID')+' pesanan belum memiliki nilai pencairan. Nomor pesanan yang juga ditemukan di laporan pendapatan: '+unmatchedOrdersWithIncomeId.toLocaleString('id-ID')+'. Baris bertanda * menampilkan omzet produk dari Seller Center, tetapi tidak dimasukkan ke total pemasukan/potongan/uang bersih sampai pencairannya cocok.':'');
   body.innerHTML='<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:12px">'+
     '<div class="stat"><small>Pemasukan</small><strong>'+money(financeValues[0])+'</strong></div>'+
     '<div class="stat"><small>Potongan Online Shop</small><strong>'+money(financeValues[1])+'</strong></div>'+
