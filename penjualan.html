@@ -1064,6 +1064,7 @@ $('save').onclick=async()=>{
   try{
     const p=selectedProduct(),tanggal=$('tanggal').value,qty=Number($('qty').value),harga=Number($('harga').value),hpp=Number($('hpp').value),channel=$('channel').value;
     if(!p||!tanggal||qty<=0||harga<0||hpp<0)return msg('Lengkapi data penjualan.',true);
+    if(hpp<=0)return msg(channel==='Online'?'HPP Online untuk produk ini belum tersedia. Lengkapi HPP Online sebelum menyimpan.':'HPP produk belum tersedia atau bernilai nol. Lengkapi HPP sebelum menyimpan.',true);
     const nama=$('pelanggan').value.trim();
     if(nama&&(!customerDbReady||!customerLinksReady))return msg('Master Pelanggan belum sepenuhnya terhubung.',true);
     const hargaBulat=Math.round(harga),hppBulat=Math.round(hpp),total=qty*hargaBulat,hppTotal=qty*hppBulat,laba=total-hppTotal;
