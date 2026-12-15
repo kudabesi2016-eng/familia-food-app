@@ -233,7 +233,7 @@ assert(rekapHtml.includes("const m=String(x.periode||'').trim();if(/^\\d{4}-\\d{
 
 const dashboard=await read('index.html');
 assert(core.includes('const ONLINE_LOCKED_TOTAL = 6399'),'Locked online quantity must match audited January–July database quantity.');
-assert(dashboard.includes('const onNewFee=0;'),'New-online fee must remain zero because input is already net');
+assert(index.includes('const onNewNet=hasImportedOnlineFinance?importedNet:(onlineCashNew.length?cashOnlineNet:manualOnlineNet);'),'New online receipts must use recorded net cash without recomputing marketplace deductions.');
 assert(dashboard.includes('const onNewProfit=onNewNet-onNewHpp;'),'New-online profit formula regression');
 
 const hpp=await read('hpp.html');
