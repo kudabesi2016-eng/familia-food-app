@@ -182,7 +182,7 @@ assert(index.includes("const offExpenseInHpp=validExpenseRows.filter(x=>String(x
 assert(index.includes("const offProfit=offHppMeasured ? offNet+offExpenseInHpp-offHpp : null;"),'Dashboard offline profit must remove HPP-included expense once, not double-count it');
 assert(/const totalProfit=/.test(index) && index.includes('? Number(dashboardOffProfit)+Number(onContributionProfit)-Number(onOtherCost)'),'Dashboard combined profit must combine measured offline profit and online contribution less other online cost.');
 assert(index.includes('const totalNet=totalRevenue-totalOut;'),'Dashboard Uang Bersih harus dihitung dari Pemasukan − seluruh Pengeluaran/Potongan.');
-assert(/const onNet=onNetBeforeOther;/.test(index) && /const onProfit=onContributionProfit-onOtherCost;/.test(index),'Dashboard Online must keep Uang Bersih after platform deductions separate and subtract Biaya Online Lainnya only in Profit Final.');
+assert(/const onNet=onNetBeforeOther;/.test(index) && /const onProfit=onlineUnmatchedPayoutCount\?null:onContributionProfit-onOtherCost;/.test(index),'Dashboard Online must separate net receipts and gate final profit until reconciliation.');
 assert(index.includes('Uang Bersih (setelah Semua Pengeluaran)'),'Dashboard Uang Bersih label must state that all expenses are included.');
 assert(index.includes('Bahan Baku tidak dipotong lagi karena sudah termasuk HPP'),'Dashboard must explain HPP expense is not double-counted');
 assert(index.includes('&& String(x.status||\'Aktif\').toLowerCase()===\'aktif\''),'Dashboard purchase KPI must ignore cancelled purchases');
@@ -232,7 +232,7 @@ assert(rekap.includes('const m=exactExpenseMonth(x);'),'Transaction detail must 
 assert(rekapHtml.includes("const m=String(x.periode||'').trim();if(/^\\d{4}-\\d{2}$/.test(m)&&cashExpense(x)"),'Fallback transaction detail must not classify aggregate expenses as January');
 
 const dashboard=await read('index.html');
-assert(core.includes('const ONLINE_LOCKED_TOTAL = 8085'),'Locked online quantity 8,085 missing from shared core');
+assert(core.includes('const ONLINE_LOCKED_TOTAL = 6399'),'Locked online quantity must match audited January–July database quantity.');
 assert(dashboard.includes('const onNewFee=0;'),'New-online fee must remain zero because input is already net');
 assert(dashboard.includes('const onNewProfit=onNewNet-onNewHpp;'),'New-online profit formula regression');
 
