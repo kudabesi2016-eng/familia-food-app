@@ -372,7 +372,6 @@ function ffOnlineHppUnit(row){
   const untung=Number(h.untung_online||0);
   if(price>0 && untung>=0 && price-untung>0)return Math.trunc(price-untung);
   if(h.hpp_online!=null&&Number(h.hpp_online)>0)return Math.trunc(Number(h.hpp_online));
-  if(h.hpp_unit!=null&&Number(h.hpp_unit)>0)return Math.trunc(Number(h.hpp_unit));
   return null;
 }
 
