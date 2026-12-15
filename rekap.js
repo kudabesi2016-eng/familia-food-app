@@ -929,6 +929,7 @@ window.viewOnlineMonth=function(m){
   const rows=dedupeOnlineImportedRows(rawRows)
     .sort((a,b)=>String(a.tanggal||'').localeCompare(String(b.tanggal||''))||String(a.source||'').localeCompare(String(b.source||'')));
   const excludedDuplicateCount=rawRows.length-rows.length;
+  const unmatchedPayoutCount=rows.filter(x=>String(x.source||'')==='seller_center'&&x.uang_bersih==null).length;
   const financeValues=onlineFinance(month);
   const h=hppForChannel(month);
   const hppKnown=!!(h&&h.known);
@@ -951,7 +952,9 @@ window.viewOnlineMonth=function(m){
     const rawHpp=productRow?(x.modal_hpp??(x.hpp!=null?qty*Number(x.hpp):null)):null;
     const hpp=rawHpp==null?null:Number(rawHpp);
     const rowProfit=net!==null&&hpp!==null?net-hpp:null;
-    const sourceLabel=({online_standard_finance:'Data Lama • Keuangan',seller_center:'Impor Seller Center',income_tiktok_pesanan:'Laporan Pendapatan • tanpa detail produk',online_standard_product:'Data Lama • Produk Keluar',online_batch:'Transaksi Baru • Produk Keluar',online_pencairan:'Transaksi Baru • Penerimaan Uang',manual:'Transaksi Online Manual'})[source]||source||'Transaksi';
+    const sourceLabel=source==='seller_center'&&x.uang_bersih==null
+      ?'Impor Seller Center • belum cocok ke pencairan'
+      :({online_standard_finance:'Data Lama • Keuangan',seller_center:'Impor Seller Center',income_tiktok_pesanan:'Laporan Pendapatan • tanpa detail produk',online_standard_product:'Data Lama • Produk Keluar',online_batch:'Transaksi Baru • Produk Keluar',online_pencairan:'Transaksi Baru • Penerimaan Uang',manual:'Transaksi Online Manual'})[source]||source||'Transaksi';
     const product=[x.product_name,x.variation].filter(Boolean).join(' • ')||(source==='income_tiktok_pesanan'?'Pendapatan TikTok tanpa rincian produk':source==='online_standard_finance'?'Ringkasan keuangan online':'-');
     return {date:String(x.tanggal||month),source:sourceLabel,product,qty,revenue,fee,net,hpp,rowProfit,hasFinance};
   });
@@ -961,7 +964,7 @@ window.viewOnlineMonth=function(m){
   const detailNet=financeRows.reduce((a,x)=>a+(x.net??0),0);
   const detailHpp=detailRows.reduce((a,x)=>a+(x.hpp??0),0);
   if(title)title.textContent='📋 Detail Rekap Online • '+label(month);
-  if(note)note.innerHTML='Rincian ini menggabungkan baris laporan pendapatan dan detail produk. Baris pendapatan tanpa pasangan produk tetap terlihat; HPP/profit per baris hanya ditampilkan bila tersedia. Ringkasan di atas mengikuti total Rekap bulanan.'+(excludedDuplicateCount?'<br><b>Audit impor:</b> '+excludedDuplicateCount.toLocaleString('id-ID')+' baris impor identik dikecualikan dari hitungan. Data sumber tetap disimpan.':'');
+  if(note)note.innerHTML='Rincian ini menggabungkan baris laporan pendapatan dan detail produk. Baris pendapatan tanpa pasangan produk tetap terlihat; HPP/profit per baris hanya ditampilkan bila tersedia. Ringkasan di atas mengikuti total Rekap bulanan.'+(excludedDuplicateCount?'<br><b>Audit impor:</b> '+excludedDuplicateCount.toLocaleString('id-ID')+' baris impor identik dikecualikan dari hitungan. Data sumber tetap disimpan.':'')+(unmatchedPayoutCount?'<br><b>Perlu dicocokkan:</b> '+unmatchedPayoutCount.toLocaleString('id-ID')+' baris produk Seller Center belum memiliki nilai pencairan pada data impor. Nominalnya tidak ditebak.':'');
   body.innerHTML='<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:12px">'+
     '<div class="stat"><small>Pemasukan</small><strong>'+money(financeValues[0])+'</strong></div>'+
     '<div class="stat"><small>Potongan Online Shop</small><strong>'+money(financeValues[1])+'</strong></div>'+
