@@ -1021,7 +1021,7 @@ document.getElementById('offlineHistoryRefresh')?.addEventListener('click',refre
   });
 })();
 async function loadProducts(){const [r,h]=await Promise.all([supabaseClient.from('produk').select('*').order('id',{ascending:true}),supabaseClient.from('hpp').select('*')]);if(r.error)throw r.error;if(h.error)throw h.error;products=r.data||[];window.products=products;window.importHppRows=h.data||[];renderProductOptions();}
-function importHppFor(r){const pid=r?.produk_id;if(pid!=null){const h=(window.importHppRows||[]).find(x=>String(x.produk_id)===String(pid));if(h){if(h.hpp_online!=null&&Number.isFinite(Number(h.hpp_online)))return Number(h.hpp_online);if(h.harga_online!=null&&h.untung_online!=null){const v=Number(h.harga_online)-Number(h.untung_online);if(Number.isFinite(v)&&v>=0)return v;}if(h.hpp_unit!=null&&Number.isFinite(Number(h.hpp_unit)))return Number(h.hpp_unit);}}const qty=Number(r?.qty||0);const stored=Number(r?.modal_hpp??r?.hpp);return qty>0&&Number.isFinite(stored)&&stored>0?stored/qty:null;}
+function importHppFor(r){const pid=r?.produk_id;if(pid!=null){const h=(window.importHppRows||[]).find(x=>String(x.produk_id)===String(pid));if(h){if(h.hpp_online!=null&&Number.isFinite(Number(h.hpp_online))&&Number(h.hpp_online)>0)return Number(h.hpp_online);if(h.harga_online!=null&&h.untung_online!=null){const v=Number(h.harga_online)-Number(h.untung_online);if(Number.isFinite(v)&&v>0)return v;}}}const qty=Number(r?.qty||0);const stored=Number(r?.modal_hpp??r?.hpp);return qty>0&&Number.isFinite(stored)&&stored>0?stored/qty:null;}
 function selectedProduct(){return products.find(p=>String(p.id)===$('produk').value)}
 function makeOfflineOrderId(){return 'OFF-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,7).toUpperCase();}
 function ensureOfflineOrder(nama,tanggal){
@@ -1648,8 +1648,11 @@ window.deleteSale=async id=>{if(!confirm('Hapus penjualan ini?'))return;const r=
     const h=hs.find(x=>String(x.produk_id)===String(p.id));
     if(!h)return 0;
     if(h.hpp_online!=null&&Number(h.hpp_online)>0)return Math.round(Number(h.hpp_online));
-    if(h.harga_online!=null&&h.untung_online!=null)return Math.max(0,Math.round(Number(h.harga_online)-Number(h.untung_online)));
-    if(h.hpp_unit!=null)return Math.max(0,Math.round(Number(h.hpp_unit)));
+    if(h.harga_online!=null&&h.untung_online!=null){
+      const onlineCost=Number(h.harga_online)-Number(h.untung_online);
+      if(Number.isFinite(onlineCost)&&onlineCost>0)return Math.round(onlineCost);
+    }
+    // Produk Online wajib punya HPP Online tersendiri; jangan pakai HPP Offline.
     return 0;
   }
 
@@ -1760,22 +1763,25 @@ window.deleteSale=async id=>{if(!confirm('Hapus penjualan ini?'))return;const r=
     const unitEl=tr.querySelector('.batch-unitcost');
     const totalEl=tr.querySelector('.batch-total');
     const modalMissing=r.jenis==='dropship' && (!d || dm<=0);
-    unitEl.textContent=modalMissing?'Belum diisi':money(unit);
-    totalEl.textContent=modalMissing?'—':money(qty*unit);
+    const hppMissing=r.jenis==='familia' && (!p || h<=0);
+    unitEl.textContent=hppMissing?'HPP Online belum tersedia':(modalMissing?'Belum diisi':money(unit));
+    totalEl.textContent=(modalMissing||hppMissing)?'—':money(qty*unit);
     tr.querySelector('.batch-produk').disabled=r.jenis!=='familia';
     tr.querySelector('.batch-drop').disabled=r.jenis!=='dropship';
   }
   function updateSummary(){
-    let qty=0,hpp=0,drop=0;
+    let qty=0,hpp=0,drop=0,missingHpp=0;
     const active=activeRows();
     active.forEach(r=>{
       const q=Math.max(1,Number(r.qty)||1); qty+=q;
-      if(r.jenis==='familia') hpp+=q*hppForProduct(productById(r.produkId));
-      else if(r.dropIndex!==''){const d=dropRows()[Number(r.dropIndex)];if(d)drop+=q*Math.round(Number(d.modal)||0);}
+      if(r.jenis==='familia'){
+        const unit=hppForProduct(productById(r.produkId));
+        if(unit>0)hpp+=q*unit;else missingHpp++;
+      }else if(r.dropIndex!==''){const d=dropRows()[Number(r.dropIndex)];if(d)drop+=q*Math.round(Number(d.modal)||0);}
     });
     byId('batchTotalRows').textContent=active.length.toLocaleString('id-ID');
     byId('batchTotalQty').textContent=qty.toLocaleString('id-ID');
-    byId('batchTotalHpp').textContent=money(hpp);
+    byId('batchTotalHpp').textContent=missingHpp?'—':money(hpp);
     byId('batchTotalDrop').textContent=money(drop);
   }
   function syncFromDOM(id){
