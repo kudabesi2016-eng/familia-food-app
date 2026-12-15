@@ -180,7 +180,7 @@ assert(index.includes('const validExpenseRows='),'Dashboard expense validation m
 assert(index.indexOf('const validExpenseRows=') < index.indexOf('const opExpense='),'Dashboard operational expense order is invalid');
 assert(index.includes("const offExpenseInHpp=validExpenseRows.filter(x=>String(x.kategori||'').trim().toLowerCase()==='bahan baku').reduce((s,x)=>s+Math.round(num(x.nominal)),0);"),'Dashboard must identify HPP-included cash expenses');
 assert(index.includes("const offProfit=offHppMeasured ? offNet+offExpenseInHpp-offHpp : null;"),'Dashboard offline profit must remove HPP-included expense once, not double-count it');
-assert(/const totalProfit=/.test(index) && /dashboardOffProfit/.test(index) && /onProfit/.test(index) && /dashboardOffProfit\)\+Number\(onProfit\)/.test(index),'Dashboard combined profit must combine measured channel profits');
+assert(/const totalProfit=/.test(index) && index.includes('? Number(dashboardOffProfit)+Number(onContributionProfit)-Number(onOtherCost)'),'Dashboard combined profit must combine measured offline profit and online contribution less other online cost.');
 assert(index.includes('const totalNet=totalRevenue-totalOut;'),'Dashboard Uang Bersih harus dihitung dari Pemasukan − seluruh Pengeluaran/Potongan.');
 assert(/const onNet=onNetBeforeOther;/.test(index) && /const onProfit=onContributionProfit-onOtherCost;/.test(index),'Dashboard Online must keep Uang Bersih after platform deductions separate and subtract Biaya Online Lainnya only in Profit Final.');
 assert(index.includes('Uang Bersih (setelah Semua Pengeluaran)'),'Dashboard Uang Bersih label must state that all expenses are included.');
