@@ -917,8 +917,9 @@ window.viewOnlineMonth=function(m){
   const h=hppForChannel(month);
   const hppKnown=!!(h&&h.known);
   const modal=hppKnown?Number(h.total):null;
-  const unmatchedPayoutCount=rows.filter(x=>String(x.source||'')==='seller_center'&&x.uang_bersih==null).length;
-  const unmatchedSellerOrderIds=new Set(rows.filter(x=>String(x.source||'')==='seller_center'&&x.uang_bersih==null&&String(x.order_id||'').trim()).map(x=>String(x.order_id).trim()));
+  const requiresPayoutMatch=isOnlineNewMonth(month);
+  const unmatchedPayoutCount=requiresPayoutMatch?rows.filter(x=>String(x.source||'')==='seller_center'&&x.uang_bersih==null).length:0;
+  const unmatchedSellerOrderIds=new Set(requiresPayoutMatch?rows.filter(x=>String(x.source||'')==='seller_center'&&x.uang_bersih==null&&String(x.order_id||'').trim()).map(x=>String(x.order_id).trim()):[]);
   const incomeMonthsByOrder=new Map();
   (sales||[]).filter(x=>String(x.channel||'')==='Online'&&String(x.source||'')==='income_tiktok_pesanan'&&String(x.order_id||'').trim()).forEach(x=>{
     const id=String(x.order_id).trim(),incomeMonth=monthOfSaleRow(x);
@@ -1368,7 +1369,7 @@ function renderMonthly(){
     }
 
     const known=!!(h&&h.known);
-    const unmatchedPayoutCount=(sales||[]).filter(x=>String(x.channel||'')==='Online'&&String(x.source||'')==='seller_center'&&monthOfSaleRow(x)===m&&x.uang_bersih==null).length;
+    const unmatchedPayoutCount=isOnlineNewMonth(m)?(sales||[]).filter(x=>String(x.channel||'')==='Online'&&String(x.source||'')==='seller_center'&&monthOfSaleRow(x)===m&&x.uang_bersih==null).length:0;
     const profit=known&&unmatchedPayoutCount===0?Number(v[2])-Number(h.total):null;
     const margin=profit!==null&&Number(v[2])!==0?profit/Number(v[2])*100:0;
     const profitHint=unmatchedPayoutCount?'Profit belum final • '+unmatchedPayoutCount.toLocaleString('id-ID')+' baris belum cocok ke pencairan':(profit!==null?'Margin '+margin.toFixed(2)+'%':'HPP belum tersedia');
