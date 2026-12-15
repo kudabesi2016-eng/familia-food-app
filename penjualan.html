@@ -1237,9 +1237,11 @@ function incomeMonths(records){
 }
 function validateIncomeFileMonths(records,fileName){
   const months=incomeMonths(records);
-  if(months.length>1)throw new Error(`File ${fileName} berisi lebih dari 1 bulan (${months.join(', ')}). Maksimal 1 bulan per file.`);
   if(!months.length)throw new Error(`File ${fileName} tidak memiliki tanggal transaksi yang bisa dibaca.`);
-  return months[0];
+  // Satu workbook Income boleh mencakup beberapa bulan. Baris tetap dicocokkan
+  // berdasarkan Order ID dan tanggal pembayaran, lalu Rekap mengelompokkannya
+  // per bulan.
+  return months;
 }
 function aggregateIncomeByOrder(records){
   const tx=dedupeIncomeTransactions(records);
