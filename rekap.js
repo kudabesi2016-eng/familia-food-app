@@ -1369,10 +1369,22 @@ function renderMonthly(){
     }
 
     const known=!!(h&&h.known);
-    const unmatchedPayoutCount=isOnlineNewMonth(m)?(sales||[]).filter(x=>String(x.channel||'')==='Online'&&String(x.source||'')==='seller_center'&&monthOfSaleRow(x)===m&&x.uang_bersih==null).length:0;
+    const unmatchedSellerRows=isOnlineNewMonth(m)?(sales||[]).filter(x=>String(x.channel||'')==='Online'&&String(x.source||'')==='seller_center'&&monthOfSaleRow(x)===m&&x.uang_bersih==null):[];
+    const unmatchedPayoutCount=unmatchedSellerRows.length;
+    const unmatchedOrderIds=new Set(unmatchedSellerRows.map(x=>String(x.order_id||'').trim()).filter(Boolean));
+    const incomeMonthsByOrder=new Map();
+    (sales||[]).filter(x=>String(x.channel||'')==='Online'&&String(x.source||'')==='income_tiktok_pesanan'&&String(x.order_id||'').trim()).forEach(x=>{
+      const id=String(x.order_id).trim(),incomeMonth=monthOfSaleRow(x);
+      if(!incomeMonthsByOrder.has(id))incomeMonthsByOrder.set(id,new Set());
+      if(incomeMonth)incomeMonthsByOrder.get(id).add(incomeMonth);
+    });
+    const ordersReportedOtherMonth=[...unmatchedOrderIds].filter(id=>[...(incomeMonthsByOrder.get(id)||[])].some(incomeMonth=>incomeMonth!==m)).length;
+    const ordersNotFound=[...unmatchedOrderIds].filter(id=>!incomeMonthsByOrder.has(id)).length;
     const profit=known&&unmatchedPayoutCount===0?Number(v[2])-Number(h.total):null;
     const margin=profit!==null&&Number(v[2])!==0?profit/Number(v[2])*100:0;
-    const profitHint=unmatchedPayoutCount?'Profit belum final • '+unmatchedPayoutCount.toLocaleString('id-ID')+' baris belum cocok ke pencairan':(profit!==null?'Margin '+margin.toFixed(2)+'%':'HPP belum tersedia');
+    const profitHint=unmatchedPayoutCount
+      ?'Profit belum final • '+unmatchedPayoutCount.toLocaleString('id-ID')+' baris belum beralokasi pada bulan penjualan; '+ordersReportedOtherMonth.toLocaleString('id-ID')+' pesanan ada di laporan bulan lain; '+ordersNotFound.toLocaleString('id-ID')+' pesanan belum ditemukan'
+      :(profit!==null?'Margin '+margin.toFixed(2)+'%':'HPP belum tersedia');
     return '<tr>'+
       '<td><b>'+esc(label(m))+'</b></td>'+
       '<td>'+money(v[0])+'</td>'+
