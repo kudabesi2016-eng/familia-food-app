@@ -13,7 +13,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
 <script src="ff-core.js?v=20261210-online-expense"></script>
 <script>window.__REKAP_JS_LOADED=false;</script>
-<script src="rekap.js?v=20261215-payout-reconciliation-status"></script>
+<script src="rekap.js?v=20261215-offline-period-audit"></script>
 
 <style>
 :root{
@@ -668,9 +668,9 @@ td{
 
 
   <div class="card" id="rekapUsahaCard" style="margin-top:12px">
-    <h2 style="margin-top:0">📊 Rekap Usaha Offline • Januari–Agustus 2026</h2>
+    <h2 style="margin-top:0">📊 Rekap Usaha Offline • Snapshot Januari–Juli + input Agustus</h2>
     <div class="notice">
-      Rincian di bawah memakai <b>angka Offline yang sudah dikunci</b>. Pengeluaran dikelompokkan berdasarkan <b>kategori database</b>; Modul Hutang & Piutang berdiri sendiri dan tidak masuk perhitungan Rekap.
+      Ringkasan historis terkunci mencakup Januari–Juli. Input penjualan Offline Agustus ditampilkan terpisah dan hanya menunjukkan pemasukan, HPP, serta laba kotor sementara; hasil usaha Agustus menunggu klasifikasi beban. Rincian kategori beban dan angka total snapshot masih memiliki selisih yang ditampilkan agar mudah diaudit. Modul Hutang & Piutang berdiri sendiri dan tidak masuk hasil usaha.
     </div>
     <div class="filters" style="margin-top:14px">
       <button class="btn light" id="viewRekapProdukJanuary" type="button">👁 Lihat Rekap Produk Januari</button>
@@ -710,7 +710,7 @@ td{
     <h3 style="margin:18px 0 8px">2. Pengeluaran berdasarkan Kategori</h3>
     <div class="tablewrap">
       <table class="cleanTable" id="rekapUsahaCategoryTable">
-        <thead><tr><th>Kategori</th><th>Total Jan–Ags</th></tr></thead>
+        <thead><tr><th>Kategori</th><th>Pengeluaran tercatat Jan–Ags</th></tr></thead>
         <tbody id="rekapUsahaCategoryRows"></tbody>
       </table>
     </div>
