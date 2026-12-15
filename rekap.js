@@ -941,7 +941,8 @@ window.viewOnlineMonth=function(m){
     const sourceLabel=source==='seller_center'&&x.uang_bersih==null
       ?'Impor Seller Center • belum cocok ke pencairan'
       :({online_standard_finance:'Data Lama • Keuangan',seller_center:'Impor Seller Center',income_tiktok_pesanan:'Laporan Pendapatan • tanpa detail produk',online_standard_product:'Data Lama • Produk Keluar',online_batch:'Transaksi Baru • Produk Keluar',online_pencairan:'Transaksi Baru • Penerimaan Uang',manual:'Transaksi Online Manual'})[source]||source||'Transaksi';
-    const product=[x.product_name,x.variation].filter(Boolean).join(' • ')||(source==='income_tiktok_pesanan'?'Pendapatan TikTok tanpa rincian produk':source==='online_standard_finance'?'Ringkasan keuangan online':'-');
+    const productBase=[x.product_name,x.variation].filter(Boolean).join(' • ')||(source==='income_tiktok_pesanan'?'Pendapatan TikTok tanpa rincian produk':source==='online_standard_finance'?'Ringkasan keuangan online':'-');
+    const product=[productBase,x.order_id?'Order '+x.order_id:''].filter(Boolean).join(' • ');
     const unreconciled=source==='seller_center'&&x.uang_bersih==null;
     return {date:String(x.tanggal||month),source:sourceLabel,product,qty,revenue,fee,net,hpp,rowProfit,hasFinance,unreconciled};
   });
