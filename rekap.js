@@ -1506,11 +1506,21 @@ function buildTransactionRecapRows(){
     const channel=String(x.channel||'Offline')==='Online'?'Online':'Offline';
     const isHpp=['seller_center','online_batch','online_standard_product'].includes(src);
     const isOnlineFinance=['online_standard_finance','online_pencairan'].includes(src);
-    const type=isHpp?'Modal/HPP':'Pemasukan';
+    const grossAmount=Number(x.omzet_produk ?? x.order_amount ?? x.total ?? 0);
+    const feeAmountRaw=Number(x.biaya_platform||0);
+    const netAmount=Number(x.uang_bersih||0);
+    // Tampilkan penyesuaian pencairan/iklan yang hanya mengubah kas,
+    // walau pemasukan bruto dan potongan pada baris tersebut nol.
+    const isSettlementOnly=channel==='Online' &&
+      ['income_tiktok_pesanan','online_pencairan'].includes(src) &&
+      grossAmount===0 && feeAmountRaw===0 && netAmount!==0;
+    const type=isHpp?'Modal/HPP':(isSettlementOnly&&netAmount<0?'Pengeluaran':'Pemasukan');
     let nominal=0;
     if(isHpp){
       const raw=(x.modal_hpp!=null?x.modal_hpp:(x.hpp!=null?x.hpp:(Number(x.qty||0)*Number(x.hpp||0))));
       nominal=Math.round(Number(raw)||0);
+    }else if(isSettlementOnly){
+      nominal=Math.round(Math.abs(netAmount));
     }else if(isOnlineFinance){
       // Rekap transaksi memisahkan pemasukan bruto dan potongan platform.
       nominal=Math.round(Number(x.omzet_produk ?? x.order_amount ?? x.total ?? x.uang_bersih ?? 0));
