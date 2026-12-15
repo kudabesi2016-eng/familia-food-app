@@ -945,6 +945,12 @@ window.viewOnlineMonth=function(m){
     const unreconciled=source==='seller_center'&&x.uang_bersih==null;
     return {date:String(x.tanggal||month),source:sourceLabel,product,qty,revenue,fee,net,hpp,rowProfit,hasFinance,unreconciled};
   });
+  const onlineReturnExpenses=(expenses||[]).filter(x=>String(x.periode||'').trim()===month&&isCashExpense(x)&&isOnlineExpense(x));
+  detailRows.push(...onlineReturnExpenses.map(x=>{
+    const amount=Math.max(0,Math.round(Number(x.nominal||0)));
+    return {date:String(x.tanggal||month),source:'Pengeluaran Online • Retur Produk',product:String(x.keterangan||x.kategori||'Retur penjualan'),qty:0,revenue:null,fee:null,net:-amount,hpp:null,rowProfit:null,hasFinance:true,unreconciled:false};
+  }));
+  detailRows.sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.source).localeCompare(String(b.source)));
   const financeRows=detailRows.filter(x=>x.hasFinance);
   const detailGross=financeRows.reduce((a,x)=>a+(x.revenue??0),0);
   const detailFee=financeRows.reduce((a,x)=>a+(x.fee??0),0);
