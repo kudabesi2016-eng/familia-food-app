@@ -914,12 +914,12 @@ window.viewOnlineMonth=function(m){
   const rows=rawRows
     .sort((a,b)=>String(a.tanggal||'').localeCompare(String(b.tanggal||''))||String(a.source||'').localeCompare(String(b.source||'')));
   const repeatedSourceRows=rows.filter(x=>String(x.source||'')==='income_tiktok_pesanan'&&/\|duplicate-\d+$/.test(String(x.import_key||''))).length;
-  const unmatchedPayoutCount=rows.filter(x=>String(x.source||'')==='seller_center'&&x.uang_bersih==null).length;
   const financeValues=onlineFinance(month);
   const h=hppForChannel(month);
   const hppKnown=!!(h&&h.known);
   const modal=hppKnown?Number(h.total):null;
-  const profit=modal!==null?Number(financeValues[2])-modal:null;
+  const unmatchedPayoutCount=rows.filter(x=>String(x.source||'')==='seller_center'&&x.uang_bersih==null).length;
+  const profit=modal!==null&&unmatchedPayoutCount===0?Number(financeValues[2])-modal:null;
   const margin=profit!==null&&Number(financeValues[2])?profit/Number(financeValues[2])*100:null;
   const productSources=new Set(['seller_center','online_standard_product','online_batch','manual']);
   const detailRows=rows.map(x=>{
@@ -1351,8 +1351,10 @@ function renderMonthly(){
     }
 
     const known=!!(h&&h.known);
-    const profit=known?Number(v[2])-Number(h.total):null;
+    const unmatchedPayoutCount=(sales||[]).filter(x=>String(x.channel||'')==='Online'&&String(x.source||'')==='seller_center'&&monthOfSaleRow(x)===m&&x.uang_bersih==null).length;
+    const profit=known&&unmatchedPayoutCount===0?Number(v[2])-Number(h.total):null;
     const margin=profit!==null&&Number(v[2])!==0?profit/Number(v[2])*100:0;
+    const profitHint=unmatchedPayoutCount?'Profit belum final • '+unmatchedPayoutCount.toLocaleString('id-ID')+' baris belum cocok ke pencairan':(profit!==null?'Margin '+margin.toFixed(2)+'%':'HPP belum tersedia');
     return '<tr>'+
       '<td><b>'+esc(label(m))+'</b></td>'+
       '<td>'+money(v[0])+'</td>'+
@@ -1362,7 +1364,7 @@ function renderMonthly(){
       '<td class="online-hidden-col" aria-hidden="true"></td>'+
       '<td class="online-hidden-col" aria-hidden="true"></td>'+
       '<td class="online-hidden-col" aria-hidden="true"></td>'+
-      '<td><b>'+(profit!==null?money(profit):'—')+'</b><div class="hint" style="margin-top:4px">'+(profit!==null?'Margin '+margin.toFixed(2)+'%':'HPP belum tersedia')+'</div></td>'+
+      '<td><b>'+(profit!==null?money(profit):'—')+'</b><div class="hint" style="margin-top:4px">'+profitHint+'</div></td>'+
       '<td><button class="mini viewbtn" type="button" data-view-month="'+esc(m)+'">👁 Lihat Data</button></td>'+
     '</tr>';
   }).join('')+(offline ?
