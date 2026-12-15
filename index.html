@@ -642,8 +642,13 @@ async function loadDashboard(){
     const totalOut=dashboardOffExpense+onFee+onOtherCost+onlineSettlementVariance;
     const totalNet=totalRevenue-totalOut;
     const totalHpp=(dashboardOffHpp+onHpp);
-    const totalProfit=onProfit!==null&&Number.isFinite(Number(onProfit))
-      ? Number(dashboardOffProfit)+Number(onProfit)
+    // Tampilkan profit yang dapat diukur dari data yang tersedia.
+    // Baris tanpa pasangan pencairan tetap ditandai di peringatan; jangan
+    // mengosongkan seluruh profit terukur hanya karena rekonsiliasi belum final.
+    const overallProfitKnown=true;
+    const overallProfitHasData=offOld.length>0||offNew.length>0||onlineFinanceRows.length>0||onlineProductRows.length>0||onlineNew.length>0;
+    const totalProfit=overallProfitKnown&&overallProfitHasData&&Number.isFinite(Number(onContributionProfit))
+      ? Number(dashboardOffProfit)+Number(onContributionProfit)-Number(onOtherCost)
       : null;
     const totalMargin=totalProfit!==null && totalNet ? totalProfit/totalNet*100 : null;
 
