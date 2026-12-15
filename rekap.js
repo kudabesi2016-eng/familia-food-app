@@ -242,6 +242,21 @@ function monthOfSaleRow(x){
   return FF.monthOf(x.tanggal||x.paid_time||x.created_time||'') || String(x.periode||'').slice(0,7);
 }
 
+// Impor ulang berkas yang sama membuat import_key berakhiran |duplicate-N.
+// Pertahankan baris sumber pertama dalam perhitungan; data mentah tetap ada
+// untuk audit dan tidak dihapus dari database.
+function dedupeOnlineImportedRows(rows){
+  const seen=new Set();
+  return (rows||[]).filter(x=>{
+    if(String(x?.source||'')!=='income_tiktok_pesanan')return true;
+    const key=String(x?.import_key||'').replace(/\|duplicate-\d+$/,'');
+    if(!key)return true;
+    if(seen.has(key))return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function isOfflineLegacyHistoricalRow(x){
   const n=String(x?.jenis||'').trim().toLowerCase()
     .replace(/\s+/g,' ')
@@ -302,7 +317,7 @@ function onlineFinance(m){
   // dikecualikan agar pemasukan dan potongan tidak dihitung dua kali.
   const sellerRows=rows.filter(x=>String(x.source||'')==='seller_center' && isOnlineNewMonth(m));
   const sellerFinance=sellerRows.filter(x=>x.uang_bersih!=null);
-  const incomeRows=rows.filter(x=>String(x.source||'')==='income_tiktok_pesanan' && isOnlineNewMonth(m));
+  const incomeRows=dedupeOnlineImportedRows(rows.filter(x=>String(x.source||'')==='income_tiktok_pesanan' && isOnlineNewMonth(m)));
   const hasImportedFinance=sellerFinance.length>0 || incomeRows.length>0;
   const importedRows=[...sellerFinance,...incomeRows];
   const importedRev=importedRows.reduce((a,x)=>a+Number(x.order_amount ?? x.omzet_produk ?? x.total ?? 0),0);
@@ -910,8 +925,10 @@ window.viewOnlineMonth=function(m){
     return;
   }
 
-  const rows=(sales||[]).filter(x=>String(x.channel||'')==='Online'&&monthOfSaleRow(x)===month)
+  const rawRows=(sales||[]).filter(x=>String(x.channel||'')==='Online'&&monthOfSaleRow(x)===month);
+  const rows=dedupeOnlineImportedRows(rawRows)
     .sort((a,b)=>String(a.tanggal||'').localeCompare(String(b.tanggal||''))||String(a.source||'').localeCompare(String(b.source||'')));
+  const excludedDuplicateCount=rawRows.length-rows.length;
   const financeValues=onlineFinance(month);
   const h=hppForChannel(month);
   const hppKnown=!!(h&&h.known);
@@ -944,7 +961,7 @@ window.viewOnlineMonth=function(m){
   const detailNet=financeRows.reduce((a,x)=>a+(x.net??0),0);
   const detailHpp=detailRows.reduce((a,x)=>a+(x.hpp??0),0);
   if(title)title.textContent='📋 Detail Rekap Online • '+label(month);
-  if(note)note.innerHTML='Rincian ini menggabungkan baris laporan pendapatan dan detail produk. Baris pendapatan tanpa pasangan produk tetap terlihat; HPP/profit per baris hanya ditampilkan bila tersedia. Ringkasan di atas mengikuti total Rekap bulanan.';
+  if(note)note.innerHTML='Rincian ini menggabungkan baris laporan pendapatan dan detail produk. Baris pendapatan tanpa pasangan produk tetap terlihat; HPP/profit per baris hanya ditampilkan bila tersedia. Ringkasan di atas mengikuti total Rekap bulanan.'+(excludedDuplicateCount?'<br><b>Audit impor:</b> '+excludedDuplicateCount.toLocaleString('id-ID')+' baris impor identik dikecualikan dari hitungan. Data sumber tetap disimpan.':'');
   body.innerHTML='<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:12px">'+
     '<div class="stat"><small>Pemasukan</small><strong>'+money(financeValues[0])+'</strong></div>'+
     '<div class="stat"><small>Potongan Online Shop</small><strong>'+money(financeValues[1])+'</strong></div>'+
@@ -993,12 +1010,12 @@ function renderOnlineConnection(selectedMonth){
   const rows=(sales||[]).filter(x=>String(x.channel||'')==='Online' && monthOfSaleRow(x)===m);
   const histFinance=rows.filter(x=>String(x.source||'')==='online_standard_finance');
   const newProducts=rows.filter(x=>['online_batch','seller_center'].includes(String(x.source||'')) && isOnlineNewMonth(m));
-  const newFinanceRows=rows.filter(x=>{
+  const newFinanceRows=dedupeOnlineImportedRows(rows.filter(x=>{
     const source=String(x.source||'');
     if(!isOnlineNewMonth(m))return false;
     if(source==='seller_center')return x.uang_bersih!=null;
     return ['income_tiktok_pesanan','online_pencairan'].includes(source);
-  });
+  }));
 
   const histRev=histFinance.reduce((a,x)=>a+Number(x.omzet_produk||0),0);
   const histFee=histFinance.reduce((a,x)=>a+Number(x.biaya_platform||0),0);
@@ -1516,7 +1533,7 @@ function buildTransactionRecapRows(){
   // sebagai beberapa baris penjualan dengan order_id yang sama.
   // Rekap menyatukannya menjadi SATU transaksi agar tidak double count.
   const groupedOffline=new Map();
-  FFCore.dedupeOfflineBatchDuplicates(sales||[]).rows.forEach((x,i)=>{
+  dedupeOnlineImportedRows(FFCore.dedupeOfflineBatchDuplicates(sales||[]).rows).forEach((x,i)=>{
     const m=monthOfSaleRow(x);
     if(!FF.isMonth(m))return;
     const src=String(x.source||'').trim();
