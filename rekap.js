@@ -1190,6 +1190,7 @@ function renderRekapUsaha(){
 
   const rows=OFFLINE_LOCKED_MONTHLY;
   const combined=offlineCombinedLockedSummary();
+  const aug=offlineNewSummary('2026-08');
   monthlyBody.innerHTML=rows.map(r=>{
     const add=offlineNewSummary(r.m);
     const summary=FFCore.offlineLockedFinance(r.m,add);
@@ -1208,8 +1209,16 @@ function renderRekapUsaha(){
       '<td><b>'+money(result)+'</b><div class="hint" style="margin-top:4px">Margin '+margin.toFixed(2)+'%</div></td>'+
     '</tr>';
   }).join('')+
+  '<tr style="background:#fff9e8">'+
+    '<td><b>Agustus 2026 • input baru</b></td>'+
+    '<td>'+money(aug.revenue)+'</td>'+
+    '<td>'+money(aug.hpp)+'</td>'+
+    '<td>'+money(aug.profit)+'<div class="hint">Laba kotor sementara</div></td>'+
+    '<td><span class="hint">Belum direkonsiliasi</span></td>'+
+    '<td><b>Belum final</b><div class="hint">Beban Agustus belum diklasifikasikan untuk hasil usaha.</div></td>'+
+  '</tr>'+
   '<tr style="border-top:3px solid #0b7a45;background:#f0fbf5">'+
-    '<td><b>TOTAL JAN–AGS 2026</b></td>'+
+    '<td><b>TOTAL SNAPSHOT JAN–JULI 2026</b></td>'+
     '<td><b>'+money(combined.revenue)+'</b></td>'+
     '<td><b>'+money(combined.hpp)+'</b></td>'+
     '<td><b>'+money(combined.grossProfit)+'</b></td>'+
@@ -1257,8 +1266,12 @@ function renderRekapUsaha(){
     ['Lainnya',30000],
     ['Multi Kategori di luar HPP',1992000]
   ];
+  const clsTotal=cls.reduce((sum,x)=>sum+Number(x[1]||0),0);
+  const clsDifference=clsTotal-OFFLINE_LOCKED_SUMMARY.outsideHpp;
   classBody.innerHTML=cls.map(x=>'<tr><td>'+esc(x[0])+'</td><td><b>'+money(x[1])+'</b></td></tr>').join('')+
-    '<tr style="border-top:2px solid #0b7a45;background:#f0fbf5"><td><b>TOTAL BEBAN DI LUAR HPP</b></td><td><b>'+money(OFFLINE_LOCKED_SUMMARY.outsideHpp)+'</b></td></tr>';
+    '<tr style="border-top:2px solid #ddd"><td><b>Jumlah klasifikasi yang ditampilkan</b></td><td><b>'+money(clsTotal)+'</b></td></tr>'+
+    '<tr style="background:#fff9e8"><td><b>Selisih belum direkonsiliasi</b></td><td><b>'+money(clsDifference)+'</b></td></tr>'+
+    '<tr style="border-top:2px solid #0b7a45;background:#f0fbf5"><td><b>Total beban terkunci • snapshot Jan–Juli</b></td><td><b>'+money(OFFLINE_LOCKED_SUMMARY.outsideHpp)+'</b></td></tr>';
   renderTopProdukKonsumen();
 }
 
