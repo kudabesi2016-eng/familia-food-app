@@ -581,9 +581,9 @@ async function loadDashboard(){
     const manualOnlineFee=onlineManualNew.reduce((s,x)=>s+Math.round(num(x.biaya_platform)),0);
     const manualOnlineNet=onlineManualNew.reduce((s,x)=>s+Math.round(num(x.uang_bersih??x.omzet_produk??x.total)),0);
     const cashOnlineNet=onlineCashNew.reduce((s,x)=>s+Math.round(num(x.uang_bersih ?? x.omzet_produk)),0);
-    const onNewRevenue=hasImportedOnlineFinance?importedGross:(cashOnlineNet+manualOnlineGross);
-    const onNewNet=hasImportedOnlineFinance?importedNet:(cashOnlineNet+manualOnlineNet);
-    const onNewFee=hasImportedOnlineFinance?importedFee:manualOnlineFee;
+    const onNewRevenue=hasImportedOnlineFinance?importedGross:(onlineCashNew.length?cashOnlineNet:manualOnlineGross);
+    const onNewNet=hasImportedOnlineFinance?importedNet:(onlineCashNew.length?cashOnlineNet:manualOnlineNet);
+    const onNewFee=hasImportedOnlineFinance?importedFee:(onlineManualNew.length?manualOnlineFee:0);
     const onShopeeCash=onlineCashNew
       .filter(x=>String(x.purchase_channel||x.order_channel||'').toLowerCase()==='shopee' || /shopee/i.test(String(x.product_name||'')))
       .reduce((s,x)=>s+Math.round(num(x.uang_bersih ?? x.omzet_produk)),0);
