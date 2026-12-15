@@ -560,7 +560,7 @@ async function loadDashboard(){
       const profit=Number(h.untung_online ?? 0);
       if(price>0 && profit>=0 && price-profit>0) return Math.round(price-profit);
       if(Number(h.hpp_online)>0) return Math.round(Number(h.hpp_online));
-      return Number(h.hpp_unit)>0 ? Math.round(Number(h.hpp_unit)) : 0;
+      return 0;
     }
     const onlineHistoricalQtyLockedRows=onlineProductRows;
     const onlineHistoricalQtyRaw=onlineHistoricalQtyLockedRows.reduce((s,x)=>s+Math.round(num(x.qty)),0);
