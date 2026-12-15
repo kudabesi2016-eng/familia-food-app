@@ -635,7 +635,11 @@ async function loadDashboard(){
 
     // GABUNGAN: gunakan ringkasan Offline terkunci + perhitungan Online.
     const totalRevenue=dashboardOffRevenue+onRevenue;
-    const totalOut=dashboardOffExpense+onFee+onOtherCost;
+    // Selisih antara omzet-potongan dan nilai pencairan adalah penyesuaian
+    // settlement (mis. iklan/uang muka). Masukkan ke total keluar agar
+    // dashboard tetap merekonsiliasi pemasukan dengan kas bersih.
+    const onlineSettlementVariance=onRevenue-onNetBeforeOther-onFee;
+    const totalOut=dashboardOffExpense+onFee+onOtherCost+onlineSettlementVariance;
     const totalNet=totalRevenue-totalOut;
     const totalHpp=(dashboardOffHpp+onHpp);
     const totalProfit=onProfit!==null&&Number.isFinite(Number(onProfit))
