@@ -78,7 +78,7 @@ body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#333}
     <div class="card"><div class="card-title">Total Pengeluaran / Potongan + Biaya Online</div><div class="card-number" id="totalOut">Rp 0</div></div>
     <div class="card"><div class="card-title">Uang Bersih (setelah Semua Pengeluaran)</div><div class="card-number" id="totalNet">Rp 0</div></div>
     <div class="card"><div class="card-title">HPP / Modal Terukur</div><div class="card-number" id="totalHpp">Rp 0</div></div>
-    <div class="card"><div class="card-title">Profit Gabungan (Terukur)</div><div class="card-number" id="totalProfit">—</div></div>
+    <div class="card"><div class="card-title">Profit Gabungan (Terukur)</div><div class="card-number" id="totalProfit">—</div><div class="hint" id="totalProfitWarning"></div></div>
     <div class="card"><div class="card-title">Margin Terukur</div><div class="card-number" id="totalMargin">—</div></div>
     <div class="card"><div class="card-title">Produk Aktif</div><div class="card-number" id="totalProduk">-</div></div>
     <div class="card"><div class="card-title">Transaksi Baru</div><div class="card-number" id="totalPenjualan">-</div></div>
@@ -650,6 +650,10 @@ async function loadDashboard(){
     const totalProfitEl=document.getElementById('totalProfit');
     if(totalProfit===null || Number.isNaN(Number(totalProfit))){ totalProfitEl.textContent='—'; totalProfitEl.classList.remove('negative'); }
     else { setNumber('totalProfit',totalProfit); }
+    const profitWarning=document.getElementById('totalProfitWarning');
+    if(profitWarning)profitWarning.textContent=onlineUnmatchedPayoutCount
+      ? 'Belum final: '+onlineUnmatchedPayoutCount.toLocaleString('id-ID')+' baris produk belum cocok ke pencairan.'
+      : '';
     const tm=document.getElementById('totalMargin');
     tm.textContent=totalProfit===null ? '—' : pct(totalMargin);
     tm.classList.toggle('negative',totalMargin<0);
