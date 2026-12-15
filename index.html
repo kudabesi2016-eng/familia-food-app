@@ -532,6 +532,10 @@ async function loadDashboard(){
     const onlineCashNew=onlineNew.filter(x=>String(x.source||'')==='online_pencairan' && isOnlineNewMonth(monthOf(x.tanggal||x.paid_time||x.created_time||'')));
     const onlineManualNew=onlineNew.filter(x=>String(x.source||'')==='manual'&&String(x.channel||'')==='Online'&&isOnlineNewMonth(monthOf(x.tanggal||x.paid_time||x.created_time||'')));
     const onlineSellerNew=onlineNew.filter(x=>String(x.source||'')==='seller_center'&&isOnlineNewMonth(monthOf(x.tanggal||x.paid_time||x.created_time||'')));
+    const onlineSellerFinanceNew=onlineSellerNew.filter(x=>x.uang_bersih!=null);
+    const onlineIncomeNew=onlineNew.filter(x=>String(x.source||'')==='income_tiktok_pesanan'&&isOnlineNewMonth(monthOf(x.tanggal||x.paid_time||x.created_time||'')));
+    const hasImportedOnlineFinance=onlineSellerFinanceNew.length>0||onlineIncomeNew.length>0;
+    const importedOnlineFinance=[...onlineSellerFinanceNew,...onlineIncomeNew];
     const onOldRevenue=onlineFinanceRows.reduce((s,x)=>s+Math.round(num(x.omzet_produk)),0);
     // Historis Online: gunakan angka yang tersimpan di STANDARD,
     // bukan angka hard-coded, agar Dashboard selalu sama dengan Rekap.
@@ -570,13 +574,19 @@ async function loadDashboard(){
     const onOldHpp=onlineHistoricalModalRaw;
     const onOldProfit=onOldNet-onOldHpp;
     // Transaksi Online baru memakai basis kas: Uang Bersih yang benar-benar cair.
-    const onNewSellerNet=onlineCashNew.length?0:onlineSellerNew.filter(x=>x.uang_bersih!=null).reduce((s,x)=>s+Math.round(num(x.uang_bersih)),0);
-    const onNewRevenue=onlineCashNew.reduce((s,x)=>s+Math.round(num(x.uang_bersih ?? x.omzet_produk)),0)+onNewSellerNet+onlineManualNew.reduce((s,x)=>s+Math.round(num(x.omzet_produk??x.total)),0);
+    const importedGross=importedOnlineFinance.reduce((s,x)=>s+Math.round(num(x.order_amount ?? x.omzet_produk ?? x.total)),0);
+    const importedFee=importedOnlineFinance.reduce((s,x)=>s+Math.round(num(x.biaya_platform)),0);
+    const importedNet=importedOnlineFinance.reduce((s,x)=>s+Math.round(num(x.uang_bersih)),0);
+    const manualOnlineGross=onlineManualNew.reduce((s,x)=>s+Math.round(num(x.omzet_produk??x.total)),0);
+    const manualOnlineFee=onlineManualNew.reduce((s,x)=>s+Math.round(num(x.biaya_platform)),0);
+    const manualOnlineNet=onlineManualNew.reduce((s,x)=>s+Math.round(num(x.uang_bersih??x.omzet_produk??x.total)),0);
+    const cashOnlineNet=onlineCashNew.reduce((s,x)=>s+Math.round(num(x.uang_bersih ?? x.omzet_produk)),0);
+    const onNewRevenue=hasImportedOnlineFinance?importedGross:(cashOnlineNet+manualOnlineGross);
+    const onNewNet=hasImportedOnlineFinance?importedNet:(cashOnlineNet+manualOnlineNet);
+    const onNewFee=hasImportedOnlineFinance?importedFee:manualOnlineFee;
     const onShopeeCash=onlineCashNew
       .filter(x=>String(x.purchase_channel||x.order_channel||'').toLowerCase()==='shopee' || /shopee/i.test(String(x.product_name||'')))
       .reduce((s,x)=>s+Math.round(num(x.uang_bersih ?? x.omzet_produk)),0);
-    const onNewNet=onNewRevenue;
-    const onNewFee=0;
     const onNewHpp=onlineBatchNew.reduce((s,x)=>s+Math.round(num(x.modal_hpp ?? x.hpp)),0)+onlineSellerNew.reduce((s,x)=>s+Math.round(num(x.modal_hpp ?? x.hpp)),0)+onlineManualNew.reduce((s,x)=>s+Math.round(num(x.modal_hpp??x.hpp)),0);
     const onNewQty=onlineBatchNew.reduce((s,x)=>s+Math.round(num(x.qty)),0)+onlineSellerNew.reduce((s,x)=>s+Math.round(num(x.qty)),0)+onlineManualNew.reduce((s,x)=>s+Math.round(num(x.qty)),0);
     const onNewProfit=onNewNet-onNewHpp;
@@ -591,8 +601,9 @@ async function loadDashboard(){
     // Biaya Online Lainnya ditampilkan terpisah dan hanya dikurangi saat Profit Final.
     const onNet=onNetBeforeOther;
     const onContributionProfit=onOldProfit+(onNewNet-onNewHpp);
-    // Profit final Online dikurangi biaya agregat Online Lainnya yang sudah dikunci.
-    const onProfit=onContributionProfit-onOtherCost;
+    const onlineUnmatchedPayoutCount=onlineSellerNew.filter(x=>Number(x.qty||0)>0&&x.uang_bersih==null).length;
+    // Profit belum final selama ada produk terjual yang belum cocok dengan pencairan.
+    const onProfit=onlineUnmatchedPayoutCount?null:onContributionProfit-onOtherCost;
     // Jan–Juli 2026 memakai angka histori audit seller_center yang dikunci.
     const onQty=ONLINE_LOCKED_TOTAL;
 
@@ -627,8 +638,9 @@ async function loadDashboard(){
     const totalOut=dashboardOffExpense+onFee+onOtherCost;
     const totalNet=totalRevenue-totalOut;
     const totalHpp=(dashboardOffHpp+onHpp);
-    const overallProfitKnown=true;
-    const totalProfit=Number.isFinite(Number(onProfit)) ? Number(dashboardOffProfit)+Number(onProfit) : null;
+    const totalProfit=onProfit!==null&&Number.isFinite(Number(onProfit))
+      ? Number(dashboardOffProfit)+Number(onProfit)
+      : null;
     const totalMargin=totalProfit!==null && totalNet ? totalProfit/totalNet*100 : null;
 
     setNumber('totalRevenue',totalRevenue);
