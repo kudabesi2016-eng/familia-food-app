@@ -220,8 +220,8 @@ assert(shellCss.includes('overflow:visible!important'),'Mobile table containers 
 assert(shellCss.includes('grid-template-columns:repeat(2,minmax(0,1fr))!important'),'Professional mobile dashboard must use compact 2-column KPI cards');
 assert(shellCss.includes('PROFESSIONAL MOBILE POS V2'),'Professional mobile POS shell marker missing');
 
-assert(core.includes("const ONLINE_HISTORICAL_END = '2026-08';"),'Online historical period must end at August 2026');
-assert(core.includes("const ONLINE_NEW_START = '2026-09';"),'Online new transaction period must start at September 2026');
+assert(core.includes("const ONLINE_HISTORICAL_END = '2026-07';"),'Online historical period must end at July 2026 as requested.');
+assert(core.includes("const ONLINE_NEW_START = '2026-08';"),'Online new transaction period must start at August 2026 as requested.');
 assert(core.includes('isOnlineHistoricalMonth'),'Shared Online historical-period guard missing');
 assert(core.includes('isOnlineNewMonth'),'Shared Online new-period guard missing');
 assert(rekap.includes("isOnlineNewMonth(m)"),'Rekap must guard new Online cash by the new-transaction period');
