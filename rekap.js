@@ -929,6 +929,9 @@ window.viewOnlineMonth=function(m){
   const unmatchedOrdersWithIncomeId=[...unmatchedSellerOrderIds].filter(id=>incomeMonthsByOrder.has(id)).length;
   const unmatchedOrdersSameMonth=[...unmatchedSellerOrderIds].filter(id=>incomeMonthsByOrder.get(id)?.has(month)).length;
   const unmatchedOrdersOtherMonth=[...unmatchedSellerOrderIds].filter(id=>[...(incomeMonthsByOrder.get(id)||[])].some(m=>m!==month)).length;
+  const unmatchedProductRowsSameMonth=rows.filter(x=>String(x.source||'')==='seller_center'&&x.uang_bersih==null&&String(x.order_id||'').trim()&&incomeMonthsByOrder.get(String(x.order_id).trim())?.has(month)).length;
+  const unmatchedProductRowsOtherMonth=rows.filter(x=>{const id=String(x.order_id||'').trim();return String(x.source||'')==='seller_center'&&x.uang_bersih==null&&id&&!incomeMonthsByOrder.get(id)?.has(month)&&[...(incomeMonthsByOrder.get(id)||[])].some(foundMonth=>foundMonth!==month);}).length;
+  const unmatchedProductRowsNotFound=rows.filter(x=>{const id=String(x.order_id||'').trim();return String(x.source||'')==='seller_center'&&x.uang_bersih==null&&id&&!incomeMonthsByOrder.has(id);}).length;
   const profit=modal!==null&&unmatchedPayoutCount===0?Number(financeValues[2])-modal:null;
   const margin=profit!==null&&Number(financeValues[2])?profit/Number(financeValues[2])*100:null;
   const productSources=new Set(['seller_center','online_standard_product','online_batch','manual']);
@@ -1393,10 +1396,13 @@ function renderMonthly(){
     });
     const ordersReportedOtherMonth=[...unmatchedOrderIds].filter(id=>[...(incomeMonthsByOrder.get(id)||[])].some(incomeMonth=>incomeMonth!==m)).length;
     const ordersNotFound=[...unmatchedOrderIds].filter(id=>!incomeMonthsByOrder.has(id)).length;
+    const productRowsOtherMonth=unmatchedSellerRows.filter(x=>{const id=String(x.order_id||'').trim();return id&&!incomeMonthsByOrder.get(id)?.has(m)&&[...(incomeMonthsByOrder.get(id)||[])].some(incomeMonth=>incomeMonth!==m);}).length;
+    const productRowsNotFound=unmatchedSellerRows.filter(x=>!incomeMonthsByOrder.has(String(x.order_id||'').trim())).length;
+    const productRowsSameMonth=unmatchedSellerRows.filter(x=>incomeMonthsByOrder.get(String(x.order_id||'').trim())?.has(m)).length;
     const profit=known&&unmatchedPayoutCount===0?Number(v[2])-Number(h.total):null;
     const margin=profit!==null&&Number(v[2])!==0?profit/Number(v[2])*100:0;
     const profitHint=unmatchedPayoutCount
-      ?'Profit belum final • '+unmatchedPayoutCount.toLocaleString('id-ID')+' baris belum beralokasi pada bulan penjualan; '+ordersReportedOtherMonth.toLocaleString('id-ID')+' pesanan ada di laporan bulan lain; '+ordersNotFound.toLocaleString('id-ID')+' pesanan belum ditemukan'
+      ?'Profit belum final • '+unmatchedPayoutCount.toLocaleString('id-ID')+' baris produk belum dialokasikan: '+productRowsSameMonth.toLocaleString('id-ID')+' baris ('+[...unmatchedOrderIds].filter(id=>incomeMonthsByOrder.get(id)?.has(m)).length.toLocaleString('id-ID')+' pesanan) ada di laporan bulan yang sama; '+productRowsOtherMonth.toLocaleString('id-ID')+' baris ('+ordersReportedOtherMonth.toLocaleString('id-ID')+' pesanan) ada di laporan bulan lain; '+productRowsNotFound.toLocaleString('id-ID')+' baris ('+ordersNotFound.toLocaleString('id-ID')+' pesanan) belum ditemukan'
       :(profit!==null?'Margin '+margin.toFixed(2)+'%':'HPP belum tersedia');
     return '<tr>'+
       '<td><b>'+esc(label(m))+'</b></td>'+
