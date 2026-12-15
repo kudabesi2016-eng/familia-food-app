@@ -992,8 +992,13 @@ function renderOnlineConnection(selectedMonth){
 
   const rows=(sales||[]).filter(x=>String(x.channel||'')==='Online' && monthOfSaleRow(x)===m);
   const histFinance=rows.filter(x=>String(x.source||'')==='online_standard_finance');
-  const newProducts=rows.filter(x=>String(x.source||'')==='online_batch' && isOnlineNewMonth(m));
-  const newCash=rows.filter(x=>String(x.source||'')==='online_pencairan' && isOnlineNewMonth(m));
+  const newProducts=rows.filter(x=>['online_batch','seller_center'].includes(String(x.source||'')) && isOnlineNewMonth(m));
+  const newFinanceRows=rows.filter(x=>{
+    const source=String(x.source||'');
+    if(!isOnlineNewMonth(m))return false;
+    if(source==='seller_center')return x.uang_bersih!=null;
+    return ['income_tiktok_pesanan','online_pencairan'].includes(source);
+  });
 
   const histRev=histFinance.reduce((a,x)=>a+Number(x.omzet_produk||0),0);
   const histFee=histFinance.reduce((a,x)=>a+Number(x.biaya_platform||0),0);
@@ -1001,7 +1006,7 @@ function renderOnlineConnection(selectedMonth){
 
   const newQty=newProducts.reduce((a,x)=>a+Math.round(Number(x.qty||0)),0);
   const newModal=newProducts.reduce((a,x)=>a+Math.round(Number(x.modal_hpp??x.hpp??0)),0);
-  const newCashAmount=newCash.reduce((a,x)=>a+Number(x.uang_bersih??x.omzet_produk??0),0);
+  const newCashAmount=newFinanceRows.reduce((a,x)=>a+Number(x.uang_bersih??x.omzet_produk??x.total??0),0);
   const opsBuy=(purchases||[]).filter(x=>String(x.tanggal||'').slice(0,7)===m).reduce((a,x)=>a+Number(x.total||0),0);
   const opsRet=(returns||[]).filter(x=>String(x.tanggal||'').slice(0,7)===m && String(x.channel||'')==='Online').reduce((a,x)=>a+Number(x.nominal||0),0);
   const opsExp=(expenses||[]).filter(x=>exactExpenseMonth(x)===m).reduce((a,x)=>a+Number(x.nominal||0),0);
@@ -1010,7 +1015,7 @@ function renderOnlineConnection(selectedMonth){
   const oldHppKnown=totalHpp.known;
   const oldHpp=oldHppKnown?Math.max(0,totalHpp.total-newModal):null;
 
-  note.innerHTML='Bulan <b>'+esc(label(m))+'</b>. Data Lama ditampilkan sebagai ringkasan, sedangkan <b>👁 Lihat Data</b> hanya membuka rincian <b>Transaksi Online Baru</b>.';
+  note.innerHTML='Bulan <b>'+esc(label(m))+'</b>. Data Lama ditampilkan sebagai ringkasan. Rincian transaksi baru memuat produk, potongan, pencairan, dan penyesuaian Online.';
 
   let list='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">';
   list+='<div class="stat"><small>🛒 Pembelian Bahan Baku</small><strong>'+money(opsBuy)+'</strong></div>';
@@ -1036,7 +1041,19 @@ function renderOnlineConnection(selectedMonth){
     list+='<tr><td colspan="6" class="empty">Belum ada transaksi Online Baru pada '+esc(label(m))+'.</td></tr>';
   }
 
-  list+='</tbody></table></div></div>';
+  list+='</tbody></table></div>'+
+    '<h4 style="margin:14px 0 8px">Pemasukan, potongan, dan penyesuaian Online</h4>'+
+    '<div class="tablewrap"><table style="min-width:980px"><thead><tr><th>Tanggal</th><th>Sumber</th><th>Keterangan / Order</th><th>Pemasukan</th><th>Potongan Online Shop</th><th>Uang Bersih</th></tr></thead><tbody>'+
+    (newFinanceRows.length?newFinanceRows.map(x=>{
+      const source=String(x.source||'');
+      const gross=Number(x.order_amount??x.omzet_produk??x.total??0);
+      const fee=Number(x.biaya_platform||0);
+      const net=Number(x.uang_bersih??x.omzet_produk??x.total??0);
+      const detail=[x.variation,x.product_name,x.order_id?'Order '+x.order_id:''].filter(Boolean).join(' • ')||'Penyesuaian pencairan';
+      const sourceLabel=source==='seller_center'?'Seller Center':source==='income_tiktok_pesanan'?'Laporan Pendapatan':'Penerimaan Uang';
+      return '<tr><td>'+esc(x.tanggal||'-')+'</td><td>'+sourceLabel+'</td><td>'+esc(detail)+'</td><td>'+money(gross)+'</td><td>'+money(fee)+'</td><td>'+money(net)+'</td></tr>';
+    }).join(''):'<tr><td colspan="6" class="empty">Belum ada rincian penerimaan Online pada bulan ini.</td></tr>')+
+    '</tbody></table></div></div>';
   body.innerHTML=list;
 
   const detailBtn=document.getElementById('viewNewOnlineDetail');
