@@ -200,22 +200,25 @@ $('saveAll').onclick=async()=>{
   savingAll=true;
   $('saveAll').disabled=true;
   $('saveAll').textContent='⏳ Menyimpan...';
-  const created=[];
+  let savedCount=0;
   try{
-    for(const x of drafts){
+    const pending=[...drafts];
+    for(const x of pending){
       const dr=await supabaseClient.from('ff_hutang_piutang').insert([{
         jenis:x.jenis,kategori:x.kategori,pihak:x.pihak,tanggal:x.tanggal,jatuh_tempo:x.jatuh_tempo||null,
         nominal_awal:x.nominal_awal,keterangan:x.keterangan||'',status:'Belum Lunas',pengeluaran_id:null
       }]).select('id').single();
       if(dr.error)throw dr.error;
-      created.push({debtId:dr.data.id});
+      savedCount++;
     }
     drafts=[];renderDrafts();$('draftMsg').innerHTML='<div class="ok">✅ Semua data Hutang/Piutang tersimpan. Pengeluaran hanya dibuat saat ada pembayaran nyata.</div>';await load();
   }catch(e){
-    for(const x of created){
-      if(x.debtId)await supabaseClient.from('ff_hutang_piutang').delete().eq('id',x.debtId);
-    }
-    $('draftMsg').innerHTML='<div class="bad">Gagal menyimpan. Data yang sempat dibuat sudah dibatalkan: '+esc(e.message||e)+'</div>';
+    // Jangan menghapus baris yang sudah berhasil masuk database.
+    // Keluarkan hanya draft yang sudah tersimpan agar tidak terduplikasi saat dicoba lagi.
+    drafts=drafts.slice(savedCount);
+    renderDrafts();
+    $('draftMsg').innerHTML='<div class="bad">Penyimpanan berhenti setelah '+savedCount+' data berhasil disimpan. Data yang sudah tersimpan TIDAK dihapus. Sisa '+drafts.length+' data tetap di daftar sementara. Pesan: '+esc(e.message||e)+'</div>';
+    try{await load()}catch(loadError){console.warn(loadError)}
   } finally {
     savingAll=false;
     $('saveAll').disabled=false;
