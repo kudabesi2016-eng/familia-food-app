@@ -1329,7 +1329,7 @@ $('closeImportDetail').onclick=()=>{$('importDetailCard').classList.remove('show
 $('importCancel').onclick=()=>{$('resetOnline').click();};
 $('importSave').onclick=async()=>{
   if(!importRows.length)return;
-  const unresolved=importRows.filter(x=>Number(x.qty||0)>0&&(!x.produk_id||x.modal_hpp==null||Number(x.modal_hpp)<=0)&&/tempura\\s+aci/i.test(String(x.product_name||'')));
+  const unresolved=importRows.filter(x=>Number(x.qty||0)>0&&(!x.produk_id||x.modal_hpp==null||Number(x.modal_hpp)<=0)&&/tempura\s+aci/i.test(String(x.product_name||'')));
   if(unresolved.length){
     $('importMsg').innerHTML='<div class="bad">Import belum disimpan: '+unresolved.length.toLocaleString('id-ID')+' baris produk belum cocok dengan Master Produk/HPP. Periksa nama, variasi, SKU, atau ukuran kemasan.</div>';
     return;
@@ -1337,7 +1337,7 @@ $('importSave').onclick=async()=>{
   const lineKey=r=>{
     const order=String(r.order_id||'').trim();
     const sku=String(r.sku_id||r.seller_sku||'').trim();
-    const variation=String(r.variation||'').trim().toLowerCase().replace(/\\s+/g,' ');
+    const variation=String(r.variation||'').trim().toLowerCase().replace(/\s+/g,' ');
     return order&&sku ? order+'|'+sku+'|'+variation : String(r.import_key||'').trim();
   };
   const unique=[],seen=new Set();
