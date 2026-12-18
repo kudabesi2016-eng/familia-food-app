@@ -1196,7 +1196,7 @@ function buildImportFromRaw(sellerRecords,incomeRecords){
     const inc=incomeMap.get(r.order_id),base=orderTotals[r.order_id]||0,share=base?Number(r.omzet_produk||0)/base:0;
     const uang=inc&&inc.uang_bersih!=null?inc.uang_bersih*share:null;
     const biaya=inc&&inc.biaya_platform!=null?inc.biaya_platform*share:null;
-    const orderAmount=inc&&inc.pendapatan_order!=null?inc.pendapatan_order*share:r.order_amount;
+    const orderAmount=inc&&inc.pendapatan_order!=null?inc.pendapatan_order*share:(r.order_amount==null?null:Number(r.order_amount)*share);
     const p=matchMasterProduct(r);
     const tanggal=(inc?.tanggal||r.paid_time||r.created_time||today()).slice(0,10);
     const hpp=importHppFor({produk_id:p?.id||null});
