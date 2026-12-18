@@ -1121,6 +1121,21 @@ function parseDate(v){if(!v)return null;const s=String(v).trim();let m=s.match(/
 function field(row,name){return row?.[name]??'';}
 function headerMap(records){const out={};if(!records?.length)return out;Object.keys(records[0]).forEach(k=>out[String(k).trim()]=k);return out;}
 function looksSeller(records){const h=headerMap(records);return !!(h['Order ID']&&h['Product Name']&&h['Quantity']&&(h['SKU Subtotal After Discount']||h['SKU Unit Original Price']));}
+function validateCompletedSellerRecords(records,fileName){
+  if(!looksSeller(records))throw new Error(`File ${fileName} bukan format detail pesanan Seller Center yang dikenali.`);
+  const h=headerMap(records);
+  if(!h['Order Status'])throw new Error(`File ${fileName} tidak memiliki kolom Order Status. Impor dihentikan agar pesanan batal/retur tidak tercatat sebagai penjualan.`);
+  const rows=(records||[]).filter(r=>String(field(r,'Order ID')).trim()||String(field(r,'Product Name')).trim());
+  if(!rows.length)throw new Error(`File ${fileName} tidak berisi baris pesanan.`);
+  const statusCount=new Map();
+  for(const row of rows){const status=String(field(row,'Order Status')).trim().toLocaleLowerCase('id-ID');const key=status||'(kosong)';statusCount.set(key,(statusCount.get(key)||0)+1);}
+  const invalid=[...statusCount.entries()].filter(([status])=>!['selesai','completed'].includes(status));
+  if(invalid.length){
+    const detail=invalid.map(([status,count])=>`${status}: ${count} baris`).join(', ');
+    throw new Error(`File ${fileName} ditolak. Hanya pesanan berstatus Selesai yang boleh diimpor sebagai penjualan. Status lain ditemukan: ${detail}. Gunakan ekspor Seller Center “Selesai pesanan”; file dibatalkan/retur jangan diimpor di sini.`);
+  }
+  return rows;
+}
 function looksIncome(records){const h=headerMap(records);return !!(h['ID Pesanan/Penyesuaian']&&h['Jenis transaksi']&&h['Jumlah penyelesaian pembayaran']&&h['Total Pendapatan']&&h['Total Biaya']);}
 function normalizeSeller(records){return records.filter(r=>String(field(r,'Order ID')).trim()&&String(field(r,'Product Name')).trim()).map(r=>({order_id:String(field(r,'Order ID')).trim(),product_name:String(field(r,'Product Name')).trim(),variation:String(field(r,'Variation')).trim(),sku_id:String(field(r,'SKU ID')).trim(),seller_sku:String(field(r,'Seller SKU')).trim(),qty:num(field(r,'Quantity'))||0,quantity_return:num(field(r,'Sku Quantity of return'))||0,harga_asli:num(field(r,'SKU Unit Original Price'))||0,omzet_produk:num(field(r,'SKU Subtotal After Discount'))??0,order_amount:num(field(r,'Order Amount')),created_time:parseDate(field(r,'Created Time')),paid_time:parseDate(field(r,'Paid Time')),purchase_channel:String(field(r,'Purchase Channel')).trim(),order_channel:String(field(r,'Order Channel')).trim()||'TikTok Shop'}));}
 function normalizeIncome(records){return (records||[]).filter(r=>String(field(r,'ID Pesanan/Penyesuaian')).trim()).map(r=>({order_id:String(field(r,'ID Pesanan/Penyesuaian')).trim(),jenis_transaksi:String(field(r,'Jenis transaksi')).trim(),tanggal:parseDate(field(r,'Waktu pembayaran pesanan'))||parseDate(field(r,'Waktu pemesanan')),uang_bersih:num(field(r,'Jumlah penyelesaian pembayaran')),pendapatan_order:num(field(r,'Total Pendapatan')),biaya_platform:num(field(r,'Total Biaya'))==null?null:-num(field(r,'Total Biaya')),purchase_channel:String(field(r,'Sumber pesanan')).trim()||'TikTok Shop',waktu_pemesanan:String(field(r,'Waktu pemesanan')).trim(),waktu_pembayaran:String(field(r,'Waktu pembayaran pesanan')).trim()}));}
@@ -1196,10 +1211,10 @@ async function readOnlineFiles(files){
   for(const f of Array.from(files||[])){
     if(/\.csv$/i.test(f.name)){
       const raw=parseCSV(await f.text());if(!raw.length)continue;const headers=raw.shift().map(x=>String(x).trim());const rec=raw.map(a=>Object.fromEntries(headers.map((h,i)=>[h,a[i]??''])));
-      if(looksSeller(rec)){sellerRecords.push(...rec);kinds.push(`${f.name} → Seller Center`);}else throw new Error(`CSV ${f.name} tidak dikenali sebagai format Seller Center.`);
+      const completed=validateCompletedSellerRecords(rec,f.name);sellerRecords.push(...completed);kinds.push(`${f.name} → Seller Center (pesanan selesai: ${completed.length})`);
     }else if(/\.xlsx?$/i.test(f.name)){await window.__ffEnsureXLSX();
       const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let detected=false;
-      for(const sn of wb.SheetNames){const rec=XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:''});if(!rec.length)continue;if(looksIncome(rec)){const firstDataRow=XLSX.utils.decode_range(wb.Sheets[sn]['!ref']||'A1').s.r+2;rec.forEach((row,i)=>{row.__source_row=firstDataRow+i;});incomeRecords.push(...rec);kinds.push(`${f.name} / ${sn} → Income TikTok`);detected=true;break;}if(looksSeller(rec)){sellerRecords.push(...rec);kinds.push(`${f.name} / ${sn} → Seller Center`);detected=true;break;}}
+      for(const sn of wb.SheetNames){const rec=XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:''});if(!rec.length)continue;if(looksIncome(rec)){const firstDataRow=XLSX.utils.decode_range(wb.Sheets[sn]['!ref']||'A1').s.r+2;rec.forEach((row,i)=>{row.__source_row=firstDataRow+i;});incomeRecords.push(...rec);kinds.push(`${f.name} / ${sn} → Income TikTok`);detected=true;break;}if(looksSeller(rec)){const completed=validateCompletedSellerRecords(rec,`${f.name} / ${sn}`);sellerRecords.push(...completed);kinds.push(`${f.name} / ${sn} → Seller Center (pesanan selesai: ${completed.length})`);detected=true;break;}}
       if(!detected)throw new Error(`Excel ${f.name} tidak menemukan format Seller Center atau sheet Detail pesanan Income TikTok.`);
     }
   }
