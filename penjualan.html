@@ -1350,13 +1350,20 @@ $('importSave').onclick=async()=>{
   try{
     const orderIds=[...new Set(unique.map(x=>String(x.order_id||'').trim()).filter(Boolean))];
     const existingLineKeys=new Set(),existingImportKeys=new Set();
-    for(let i=0;i<orderIds.length;i+=300){
-      const q=await supabaseClient.from('penjualan').select('order_id,sku_id,seller_sku,variation,import_key').in('order_id',orderIds.slice(i,i+300));
-      if(q.error)throw q.error;
-      (q.data||[]).forEach(x=>{
-        if(x.import_key)existingImportKeys.add(String(x.import_key));
-        const k=lineKey(x);if(k)existingLineKeys.add(k);
-      });
+    for(let i=0;i<orderIds.length;i+=50){
+      const chunk=orderIds.slice(i,i+50);
+      for(let from=0;;from+=1000){
+        const q=await supabaseClient.from('penjualan')
+          .select('order_id,sku_id,seller_sku,variation,import_key')
+          .in('order_id',chunk).range(from,from+999);
+        if(q.error)throw q.error;
+        const batch=q.data||[];
+        batch.forEach(x=>{
+          if(x.import_key)existingImportKeys.add(String(x.import_key));
+          const k=lineKey(x);if(k)existingLineKeys.add(k);
+        });
+        if(batch.length<1000)break;
+      }
     }
     const toInsert=unique.filter(x=>!existingLineKeys.has(lineKey(x))&&!existingImportKeys.has(String(x.import_key||''))).map(r=>({
       tanggal:r.tanggal,produk_id:r.produk_id,qty:r.qty,channel:'Online',harga:r.harga,hpp:r.modal_hpp||0,laba:r.profit_online||0,
