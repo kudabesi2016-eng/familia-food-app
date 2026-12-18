@@ -1260,8 +1260,14 @@ function validateIncomeFileMonths(records,fileName){
   // per bulan.
   return months;
 }
+function isOrderIncomeType(value){
+  const type=String(value||'').trim();
+  // "Detail pesanan: ..." adalah baris rincian order dari ekspor Income,
+  // bukan transaksi iklan/refund/pencairan.
+  return type.toLocaleLowerCase('id-ID')==='pesanan' || /^detail pesanan\s*:/i.test(type);
+}
 function aggregateIncomeByOrder(records){
-  const tx=dedupeIncomeTransactions(records);
+  const tx=dedupeIncomeTransactions(records).filter(r=>isOrderIncomeType(field(r,'Jenis transaksi')));
   const map=new Map();
   for(const r of normalizeIncome(tx)){
     const id=r.order_id;
@@ -1310,10 +1316,15 @@ async function processStagedOnline(){
   const matchedIncome=[...incomeOrders].filter(id=>sellerOrders.has(id));
   let rows;
   if(sellerFiltered.length){
+    // Hanya transaksi order (Pesanan / Detail pesanan) boleh dicocokkan
+    // ke SKU Seller Center. Iklan, refund, dan pencairan selalu tetap
+    // menjadi baris keuangan terpisah, meskipun ID-nya kebetulan sama.
     const productRows=buildImportFromRaw(sellerFiltered,uniqueIncome);
     const unmatchedIds=new Set([...incomeOrders].filter(id=>!sellerOrders.has(id)));
-    const unmatchedFinancial=buildIncomeFinancialRows(incomeTx).filter(r=>unmatchedIds.has(String(r.order_id||'').trim()));
-    rows=[...productRows,...unmatchedFinancial];
+    const separateFinancial=buildIncomeFinancialRows(incomeTx).filter(r=>
+      !isOrderIncomeType(r.variation) || unmatchedIds.has(String(r.order_id||'').trim())
+    );
+    rows=[...productRows,...separateFinancial];
   }else{
     rows=financial.rows;
   }
