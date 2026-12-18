@@ -1126,7 +1126,6 @@ function normalizeSeller(records){return records.filter(r=>String(field(r,'Order
 function normalizeIncome(records){return (records||[]).filter(r=>String(field(r,'ID Pesanan/Penyesuaian')).trim()).map(r=>({order_id:String(field(r,'ID Pesanan/Penyesuaian')).trim(),jenis_transaksi:String(field(r,'Jenis transaksi')).trim(),tanggal:parseDate(field(r,'Waktu pembayaran pesanan'))||parseDate(field(r,'Waktu pemesanan')),uang_bersih:num(field(r,'Jumlah penyelesaian pembayaran')),pendapatan_order:num(field(r,'Total Pendapatan')),biaya_platform:num(field(r,'Total Biaya'))==null?null:-num(field(r,'Total Biaya')),purchase_channel:String(field(r,'Sumber pesanan')).trim()||'TikTok Shop',waktu_pemesanan:String(field(r,'Waktu pemesanan')).trim(),waktu_pembayaran:String(field(r,'Waktu pembayaran pesanan')).trim()}));}
 function matchMasterProduct(row){
   const byName=new Map(products.map(p=>[normName(p.nama_produk),p]));
-  const exactName=byName.get(normName(row.product_name));if(exactName)return exactName;
   const variation=String(row.variation||'').trim();
   const sellerSku=String(row.seller_sku||'').trim();
   const skuId=String(row.sku_id||'').trim();
@@ -1140,6 +1139,9 @@ function matchMasterProduct(row){
     const skuSizes={'1733751720824702091':12,'1734541246716347531':12,'1731267357450273931':12,'1731267356038694027':12,'1733205964338988171':12,'1731267321900008587':12,'1731267382499640459':12,'1730840627607995531':12,'1730840627607733387':12,'1730840627607864459':12,'1730840627607929995':12,'1730840627607798923':12,'1735288260097180811':20};
     size=skuSizes[skuId]||null;
   }
+  // Variasi pembeli/SKU harus mengalahkan judul produk jika keduanya bertentangan.
+  const exactName=byName.get(normName(row.product_name));
+  if(!size&&exactName)return exactName;
   if(!size){const text=String(row.product_name||'');m=text.match(/\bisi\s*(10|12|20|25|30|40|50)\s*pcs?\b/i);if(!m)m=text.match(/\b(10|12|20|25|30|40|50)\s*pcs?\b/i);if(!m)m=text.match(/\bisi\s*(10|12|20|25|30|40|50)\b/i);if(m)size=Number(m[1]);}
   if(!size)return null;
   const candidates=products.filter(p=>Number(p.isi_per_bungkus||0)===size&&/\bnaget\b/i.test(String(p.nama_produk||'')));
