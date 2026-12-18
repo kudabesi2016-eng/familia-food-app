@@ -1327,7 +1327,57 @@ $('processOnline').onclick=async()=>{try{$('importInfo').innerHTML='<div class="
 $('resetOnline').onclick=()=>{stagedSellerRecords=[];stagedIncomeRecords=[];stagedSellerName='';stagedIncomeNames=[];importRows=[];$('sellerFile').value='';$('incomeFiles').value='';$('saveFrom').value='';$('saveTo').value='';$('importPreview').classList.remove('show');$('importDetailCard').classList.remove('show');$('importInfo').innerHTML='';$('importMsg').innerHTML='';updateStagedStatus();activateUploadTab('seller');};
 $('closeImportDetail').onclick=()=>{$('importDetailCard').classList.remove('show');};
 $('importCancel').onclick=()=>{$('resetOnline').click();};
-$('importSave').onclick=async()=>{if(!importRows.length)return;const unresolved=importRows.filter(x=>Number(x.qty||0)>0&&(!x.produk_id||x.modal_hpp==null||Number(x.modal_hpp)<=0)&&/tempura\s+aci/i.test(String(x.product_name||'')));if(unresolved.length){$('importMsg').innerHTML='<div class="bad">Import belum disimpan: '+unresolved.length.toLocaleString('id-ID')+' baris produk belum cocok dengan Master Produk/HPP. Periksa nama, variasi, SKU, atau ukuran kemasan.</div>';return;}const unique=[];const seen=new Set();for(const r of importRows){if(!r.order_id||!r.import_key)continue;if(!seen.has(r.import_key)){seen.add(r.import_key);unique.push(r)}}try{const keys=unique.map(x=>x.import_key).filter(Boolean);let existing=new Set();for(let i=0;i<keys.length;i+=500){const chunk=keys.slice(i,i+500);const q=await supabaseClient.from('penjualan').select('import_key').in('import_key',chunk);if(q.error)throw q.error;(q.data||[]).forEach(x=>existing.add(x.import_key));}const toInsert=unique.filter(x=>!existing.has(x.import_key)).map(r=>({tanggal:r.tanggal,produk_id:r.produk_id,qty:r.qty,channel:'Online',harga:r.harga,hpp:r.modal_hpp||0,laba:r.profit_online||0,order_id:r.order_id,product_name:r.product_name,variation:r.variation,sku_id:r.sku_id,seller_sku:r.seller_sku,quantity_return:r.quantity_return,harga_asli:r.harga_asli,omzet_produk:r.omzet_produk,order_amount:r.order_amount,biaya_platform:r.biaya_platform,uang_bersih:r.uang_bersih,modal_hpp:r.modal_hpp,total:Number(r.omzet_produk ?? r.uang_bersih ?? ((Number(r.qty)||0)*(Number(r.harga)||0))),profit_online:r.profit_online,source:r.source||'seller_center',purchase_channel:r.purchase_channel,order_channel:r.order_channel,created_time:r.created_time,paid_time:r.paid_time,import_key:r.import_key}));for(let i=0;i<toInsert.length;i+=200){const r=await supabaseClient.from('penjualan').insert(toInsert.slice(i,i+200));if(r.error)throw r.error;}$('importMsg').innerHTML=`<div class="ok">Berhasil menyimpan <b>${toInsert.length.toLocaleString('id-ID')}</b> baris. ${unique.length-toInsert.length} baris dilewati karena sudah pernah diimpor.</div>`;importRows=[];$('resetOnline').click();await load();}catch(e){$('importMsg').innerHTML=`<div class="bad">Gagal menyimpan: ${esc(e.message)}<br>Pastikan SQL migrasi sudah dijalankan di Supabase.</div>`;}};
+$('importSave').onclick=async()=>{
+  if(!importRows.length)return;
+  const unresolved=importRows.filter(x=>Number(x.qty||0)>0&&(!x.produk_id||x.modal_hpp==null||Number(x.modal_hpp)<=0)&&/tempura\\s+aci/i.test(String(x.product_name||'')));
+  if(unresolved.length){
+    $('importMsg').innerHTML='<div class="bad">Import belum disimpan: '+unresolved.length.toLocaleString('id-ID')+' baris produk belum cocok dengan Master Produk/HPP. Periksa nama, variasi, SKU, atau ukuran kemasan.</div>';
+    return;
+  }
+  const lineKey=r=>{
+    const order=String(r.order_id||'').trim();
+    const sku=String(r.sku_id||r.seller_sku||'').trim();
+    const variation=String(r.variation||'').trim().toLowerCase().replace(/\\s+/g,' ');
+    return order&&sku ? order+'|'+sku+'|'+variation : String(r.import_key||'').trim();
+  };
+  const unique=[],seen=new Set();
+  for(const r of importRows){
+    if(!r.order_id||!r.import_key)continue;
+    const key=lineKey(r);
+    if(!key||seen.has(key))continue;
+    seen.add(key);unique.push(r);
+  }
+  try{
+    const orderIds=[...new Set(unique.map(x=>String(x.order_id||'').trim()).filter(Boolean))];
+    const existingLineKeys=new Set(),existingImportKeys=new Set();
+    for(let i=0;i<orderIds.length;i+=300){
+      const q=await supabaseClient.from('penjualan').select('order_id,sku_id,seller_sku,variation,import_key').in('order_id',orderIds.slice(i,i+300));
+      if(q.error)throw q.error;
+      (q.data||[]).forEach(x=>{
+        if(x.import_key)existingImportKeys.add(String(x.import_key));
+        const k=lineKey(x);if(k)existingLineKeys.add(k);
+      });
+    }
+    const toInsert=unique.filter(x=>!existingLineKeys.has(lineKey(x))&&!existingImportKeys.has(String(x.import_key||''))).map(r=>({
+      tanggal:r.tanggal,produk_id:r.produk_id,qty:r.qty,channel:'Online',harga:r.harga,hpp:r.modal_hpp||0,laba:r.profit_online||0,
+      order_id:r.order_id,product_name:r.product_name,variation:r.variation,sku_id:r.sku_id,seller_sku:r.seller_sku,
+      quantity_return:r.quantity_return,harga_asli:r.harga_asli,omzet_produk:r.omzet_produk,order_amount:r.order_amount,
+      biaya_platform:r.biaya_platform,uang_bersih:r.uang_bersih,modal_hpp:r.modal_hpp,
+      total:Number(r.omzet_produk ?? r.uang_bersih ?? ((Number(r.qty)||0)*(Number(r.harga)||0))),
+      profit_online:r.profit_online,source:r.source||'seller_center',purchase_channel:r.purchase_channel,
+      order_channel:r.order_channel,created_time:r.created_time,paid_time:r.paid_time,import_key:r.import_key
+    }));
+    for(let i=0;i<toInsert.length;i+=200){
+      const result=await supabaseClient.from('penjualan').insert(toInsert.slice(i,i+200));
+      if(result.error)throw result.error;
+    }
+    const skipped=importRows.length-toInsert.length;
+    $('importMsg').innerHTML='<div class="ok">Import selesai: <b>'+toInsert.length.toLocaleString('id-ID')+'</b> baris baru disimpan; '+skipped.toLocaleString('id-ID')+' baris dilewati karena duplikat Order ID + SKU + variasi atau sudah pernah diimpor.</div>';
+    importRows=[];$('resetOnline').click();await load();
+  }catch(e){
+    $('importMsg').innerHTML='<div class="bad">Gagal menyimpan: '+esc(e.message)+'<br>Data yang sudah ada tidak dihapus.</div>';
+  }
+}
 async function fetchAllPenjualan(){
   const all=[]; const pageSize=1000;
   for(let from=0;;from+=pageSize){
