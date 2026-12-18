@@ -1169,7 +1169,13 @@ function sellerBundleMultiplier(variation){
   return m?Math.max(1,Number(m[1])||1):1;
 }
 function buildImportFromRaw(sellerRecords,incomeRecords){
-  const seller=normalizeSeller(sellerRecords||[]), income=normalizeIncome(incomeRecords||[]);
+  const seller=normalizeSeller(sellerRecords||[]);
+  // processStagedOnline mengirim hasil aggregateIncomeByOrder (sudah ternormalisasi),
+  // sedangkan pemanggil lain boleh mengirim baris mentah Excel. Tangani keduanya.
+  const income=(incomeRecords||[]).map(r=>{
+    if(r&&String(r.order_id||'').trim()&&Object.prototype.hasOwnProperty.call(r,'uang_bersih'))return r;
+    return normalizeIncome([r])[0];
+  }).filter(Boolean);
   const incomeMap=new Map(income.map(x=>[x.order_id,x]));
   const grouped={};
   seller.forEach(r=>{
@@ -1297,7 +1303,9 @@ function incomeFinancialSummary(records){
   const rows=buildIncomeFinancialRows(records);
   const pemasukan=rows.reduce((a,r)=>a+Number(r.omzet_produk||0),0);
   const pengeluaran=rows.reduce((a,r)=>a+Number(r.biaya_platform||0),0);
-  const uangBersih=pemasukan-pengeluaran;
+  // Gunakan settlement aktual dari kolom Jumlah penyelesaian pembayaran.
+  // Pemasukan dikurangi biaya platform tidak selalu sama dengan settlement.
+  const uangBersih=rows.reduce((a,r)=>a+Number(r.uang_bersih||0),0);
   return {rows,pemasukan,pengeluaran,uangBersih,transactions:rows.length};
 }
 async function selectedDateRange(){const from=$('saveFrom').value||'';const to=$('saveTo').value||'';if(from&&to&&from>to)throw new Error('Tanggal mulai tidak boleh lebih besar dari tanggal sampai.');return {from,to};}
