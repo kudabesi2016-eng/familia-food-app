@@ -377,7 +377,7 @@ async function repairDashboardOnlineHpp(){
 
 function ffDmoney(v){return v==null||!Number.isFinite(Number(v))?'—':rupiah(v)}
 function ffDresult(v){if(v==null||!Number.isFinite(Number(v)))return '—';const n=Number(v);return '__FF_RESULT_'+(n<0?'NEG':'POS')+'__'+rupiah(n)}
-function ffDmonth(v){const m=String(v||'').match(/^(\\d{4})-(\\d{2})$/);if(!m)return v;const names=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];const ix=Number(m[2])-1;return ix>=0&&ix<12?names[ix]+' '+m[1]:v}
+function ffDmonth(v){const m=String(v||'').match(/^(\d{4})-(\d{2})$/);if(!m)return v;const names=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];const ix=Number(m[2])-1;return ix>=0&&ix<12?names[ix]+' '+m[1]:v}
 function ffDesc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function ffDcell(v){const s=String(v??'');if(s.startsWith('__FF_RESULT_NEG__'))return '<span class="ff-result-negative">'+ffDesc(s.slice(17))+'</span>';if(s.startsWith('__FF_RESULT_POS__'))return '<span class="ff-result-positive">'+ffDesc(s.slice(17))+'</span>';return ffDesc(v)}
 function ffDtable(id,heads,rows){const el=document.getElementById(id);if(!rows.length){el.innerHTML='<div class="ff-detail-empty">Belum ada data.</div>';return}el.innerHTML='<div class="ff-table-scroll"><table class="ff-detail-table"><thead><tr>'+heads.map(x=>'<th>'+ffDesc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+ffDcell(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
