@@ -61,7 +61,7 @@ body.dashboard-online .combined-summary {display:none!important}
 body.dashboard-online .online-dashboard {display:block!important}
 body.dashboard-offline .offline-dashboard {display:block!important}
 </style><style id="ff-dashboard-detail-style">
-.ff-period-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.ff-period-tabs button{border:1px solid #cbded1;background:#fff;color:#176b3b;border-radius:8px;padding:7px 13px;font-weight:700;cursor:pointer}.ff-period-tabs button.active{background:#176b3b;color:#fff;border-color:#176b3b}.ff-period-label{font-size:12px;color:#66756b;margin:2px 0 8px}
+.ff-period-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.ff-period-tabs button{border:1px solid #cbded1;background:#fff;color:#176b3b;border-radius:8px;padding:7px 13px;font-weight:700;cursor:pointer}.ff-period-tabs button.active{background:#176b3b;color:#fff;border-color:#176b3b}.ff-period-label{font-size:12px;color:#66756b;margin:2px 0 8px}.ff-period-picker{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:12px;color:#526458}.ff-period-picker input{border:1px solid #cbded1;border-radius:7px;padding:6px 8px;font:inherit;color:#244b34;max-width:190px}
 .ff-quick-summary{margin:22px 0 14px;background:#fff;border:1px solid #dce8e1;border-radius:14px;padding:16px}.ff-quick-summary h2{margin:0 0 10px;color:#146b3a;font-size:19px}.ff-quick-summary table{width:100%;border-collapse:collapse;table-layout:fixed}.ff-quick-summary th,.ff-quick-summary td{padding:9px 12px;border-bottom:1px solid #e8eee9;text-align:left;font-size:14px}.ff-quick-summary th{background:#f1f7f3;color:#315b42}.ff-quick-summary td:last-child,.ff-quick-summary th:last-child{text-align:right;font-weight:700}.ff-quick-balance td{background:#f3faf5;color:#146b3a;font-size:15px}.ff-quick-balance td:last-child{font-size:17px}.ff-quick-balance .negative{color:#d32626}.ff-quick-note{margin-top:8px;color:#777;font-size:12px;line-height:1.45}@media(max-width:700px){.ff-quick-summary{padding:10px}.ff-quick-summary th,.ff-quick-summary td{padding:8px;font-size:12px}.ff-quick-summary h2{font-size:17px}}
 .ff-detail-wrap{margin:22px 0;background:#fff;border:1px solid #dce8e1;border-radius:14px;padding:18px}.ff-detail-wrap h2{margin:0 0 12px;color:#146b3a}.ff-detail-wrap details{border:1px solid #e1e9e4;border-radius:10px;padding:12px;margin:10px 0;background:#fbfdfb}.ff-detail-wrap summary{cursor:pointer;color:#146b3a;font-weight:700}.ff-table-scroll{width:100%;overflow-x:hidden;margin-top:10px}.ff-detail-table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;min-width:0;font-size:11px}.ff-detail-table th,.ff-detail-table td{padding:7px 5px;border-bottom:1px solid #e8eee9;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.3}.ff-detail-table th{background:#f1f7f3;color:#315b42;font-size:10px}.ff-detail-empty{color:#777;font-size:13px;padding:12px 0}.ff-result-negative{color:#d32626;font-weight:700}.ff-result-positive{color:#16803c;font-weight:700}.ff-detail-note{font-size:12px;color:#777;line-height:1.5;margin-top:8px}@media(max-width:1100px){.ff-detail-table{font-size:10px}.ff-detail-table th,.ff-detail-table td{padding:6px 4px}}@media(max-width:700px){.ff-detail-wrap{padding:10px}.ff-detail-table{font-size:9px}.ff-detail-table th,.ff-detail-table td{padding:5px 3px;line-height:1.2}}
 </style></head>
@@ -144,6 +144,7 @@ body.dashboard-offline .offline-dashboard {display:block!important}
 <button type="button" data-period="year">Tahunan</button>
 </div>
 <div id="ffQuickPeriodLabel" class="ff-period-label">Periode bulan ini</div>
+<div class="ff-period-picker"><label for="ffQuickPeriodDate">Pilih tanggal/periode:</label><input id="ffQuickPeriodDate" type="month" aria-label="Pilih bulan ringkasan"></div>
 <table><thead><tr><th>Keterangan</th><th>Jumlah</th></tr></thead><tbody>
 <tr><td>Total Pemasukan</td><td id="ffQuickIncome">Memuat...</td></tr>
 <tr><td>Total Pengeluaran</td><td id="ffQuickExpense">Memuat...</td></tr>
@@ -402,40 +403,58 @@ function ffDtable(id,heads,rows){const el=document.getElementById(id);if(!rows.l
 function renderDashboardDetails(d){
  const online=document.body.classList.contains('dashboard-online'),months=new Map(),prods=new Map(),recent=[];
  if(!online){
-  const dayKey=d=>{if(!d)return '';const s=String(d);const m=s.match(/^(20\\d{2}-\\d{2}-\\d{2})/);return m?m[1]:''};
-  const monthKey=d=>monthOf(d);
-  const dateObj=s=>{const k=dayKey(s);if(!k)return null;const a=k.split('-').map(Number);return new Date(a[0],a[1]-1,a[2]);};
-  const isoWeek=d=>{const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=x.getUTCDay()||7;x.setUTCDate(x.getUTCDate()+4-day);const y=x.getUTCFullYear();const start=new Date(Date.UTC(y,0,1));return y+'-W'+String(Math.ceil((((x-start)/86400000)+1)/7)).padStart(2,'0')};
+  const dayKey=v=>{if(!v)return '';const m=String(v).match(/^(20\\d{2}-\\d{2}-\\d{2})/);return m?m[1]:''};
+  const monthKey=v=>monthOf(v);
+  const parseLocal=s=>{const a=String(s||'').split('-').map(Number);return a.length===3?new Date(a[0],a[1]-1,a[2]):null};
   const records=[
    ...d.offOld.map(x=>({kind:'income',date:'',month:monthKey(x.periode),value:Number(x.nominal??x.omzet??x.total??0)})),
    ...d.offNew.map(x=>({kind:'income',date:dayKey(x.tanggal||x.created_time),month:monthKey(x.tanggal||x.created_time),value:Number(x.omzet_produk??x.total??Number(x.qty||0)*Number(x.harga||0))})),
    ...d.expenses.map(x=>({kind:'expense',date:dayKey(x.tanggal||x.created_time),month:monthKey(x.periode||x.tanggal||x.created_time),value:Number(x.nominal||0)}))
   ];
-  const today=new Date(),todayKey=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
-  const monday=new Date(today);monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
-  const sunday=new Date(monday);sunday.setDate(monday.getDate()+6);
-  const fmt=d=>d.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+  const now=new Date(),todayKey=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  const picker=document.getElementById('ffQuickPeriodDate');
   let selected='month';
+  const setPickerMode=period=>{
+   if(!picker)return;
+   picker.type=period==='year'?'number':period==='month'?'month':'date';
+   picker.min=period==='year'?'2000':period==='month'?'2000-01-01':'2000-01-01';
+   picker.max=period==='year'?'2100':period==='month'?'2100-12':'2100-12-31';
+   picker.step='1';
+   picker.value=period==='year'?String(now.getFullYear()):period==='month'?todayKey.slice(0,7):todayKey;
+  };
   const applyPeriod=period=>{
-   selected=period;let income=0,expense=0,periodLabel='',hasUndated=0;
-   const inRange=r=>{
-    if(period==='day'){if(!r.date){hasUndated++;return false}return r.date===todayKey}
-    if(period==='week'){if(!r.date){hasUndated++;return false}const dt=dateObj(r.date);return dt&&dt>=monday&&dt<=sunday}
-    if(period==='month')return r.month===todayKey.slice(0,7);
-    return r.month&&r.month.slice(0,4)===String(today.getFullYear());
-   };
-   records.forEach(r=>{if(inRange(r)){if(r.kind==='income')income+=r.value;else expense+=r.value}});
-   if(period==='day')periodLabel='Hari ini • '+fmt(today);
-   if(period==='week')periodLabel='Minggu ini • '+fmt(monday)+' – '+fmt(sunday);
-   if(period==='month')periodLabel=today.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
-   if(period==='year')periodLabel='Tahun '+today.getFullYear();
+   selected=period;setPickerMode(period);
+   const raw=picker?.value||todayKey;
+   let income=0,expense=0,undated=0,label='';
+   const chosenDate=period==='year'?null:period==='month'?null:parseLocal(raw);
+   let startDate=null,endDate=null,monthValue=period==='month'?raw:'';
+   if(period==='day'){startDate=chosenDate;endDate=chosenDate;label='Harian • '+(chosenDate?chosenDate.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}):'');}
+   if(period==='week'){
+    startDate=chosenDate?new Date(chosenDate):null;
+    if(startDate){startDate.setDate(startDate.getDate()-((startDate.getDay()+6)%7));endDate=new Date(startDate);endDate.setDate(endDate.getDate()+6);}
+    label='Mingguan • '+(startDate?startDate.toLocaleDateString('id-ID',{day:'2-digit',month:'short'}):'')+' – '+(endDate?endDate.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}):'');
+   }
+   if(period==='month'){label=monthValue?new Date(Number(monthValue.slice(0,4)),Number(monthValue.slice(5,7))-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'}):'Pilih bulan';}
+   if(period==='year')label='Tahun '+raw;
+   records.forEach(r=>{
+    let ok=false;
+    if(period==='day'||period==='week'){
+     if(!r.date){undated++;return;}
+     const dt=parseLocal(r.date);
+     ok=!!(dt&&startDate&&endDate&&dt>=startDate&&dt<=endDate);
+    }else if(period==='month')ok=r.month===monthValue;
+    else ok=r.month&&r.month.slice(0,4)===String(raw);
+    if(ok){if(r.kind==='income')income+=r.value;else expense+=r.value;}
+   });
    const ie=document.getElementById('ffQuickIncome'),ee=document.getElementById('ffQuickExpense'),be=document.getElementById('ffQuickBalance'),le=document.getElementById('ffQuickPeriodLabel');
-   if(ie)ie.textContent=ffDmoney(income);if(ee)ee.textContent=ffDmoney(expense);
+   if(ie)ie.textContent=rupiah(income);
+   if(ee)ee.textContent=rupiah(expense);
    if(be){be.textContent=rupiah(income-expense);be.classList.toggle('negative',income-expense<0);be.classList.toggle('positive',income-expense>=0)}
-   if(le)le.textContent=periodLabel+(period==='day'||period==='week'?' • Data historis yang hanya memiliki periode bulanan tidak dapat dirinci per hari/minggu.':'');
+   if(le)le.textContent=label+((period==='day'||period==='week')?' • Data historis tanpa tanggal harian tidak dapat dirinci pada periode ini.':'');
    document.querySelectorAll('.ff-period-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.period===period));
   };
   document.querySelectorAll('.ff-period-tabs button').forEach(b=>b.onclick=()=>applyPeriod(b.dataset.period));
+  if(picker)picker.onchange=()=>applyPeriod(selected);
   applyPeriod('month');
  }
  const month=x=>monthOf(x)||'Tidak diketahui';
