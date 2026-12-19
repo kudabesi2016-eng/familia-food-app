@@ -61,7 +61,7 @@ body.dashboard-online .combined-summary {display:none!important}
 body.dashboard-online .online-dashboard {display:block!important}
 body.dashboard-offline .offline-dashboard {display:block!important}
 </style><style id="ff-dashboard-detail-style">
-.ff-detail-wrap{margin:22px 0;background:#fff;border:1px solid #dce8e1;border-radius:14px;padding:18px}.ff-detail-wrap h2{margin:0 0 12px;color:#146b3a}.ff-detail-wrap details{border:1px solid #e1e9e4;border-radius:10px;padding:12px;margin:10px 0;background:#fbfdfb}.ff-detail-wrap summary{cursor:pointer;color:#146b3a;font-weight:700}.ff-table-scroll{overflow:auto;margin-top:10px}.ff-detail-table{width:100%;border-collapse:collapse;min-width:680px;font-size:13px}.ff-detail-table th,.ff-detail-table td{padding:9px 10px;border-bottom:1px solid #e8eee9;text-align:left;white-space:nowrap}.ff-detail-table th{background:#f1f7f3;color:#315b42}.ff-detail-empty{color:#777;font-size:13px;padding:12px 0}.ff-detail-note{font-size:12px;color:#777;line-height:1.5;margin-top:8px}@media(max-width:700px){.ff-detail-wrap{padding:12px}.ff-detail-table{font-size:12px}}
+.ff-detail-wrap{margin:22px 0;background:#fff;border:1px solid #dce8e1;border-radius:14px;padding:18px}.ff-detail-wrap h2{margin:0 0 12px;color:#146b3a}.ff-detail-wrap details{border:1px solid #e1e9e4;border-radius:10px;padding:12px;margin:10px 0;background:#fbfdfb}.ff-detail-wrap summary{cursor:pointer;color:#146b3a;font-weight:700}.ff-table-scroll{overflow:auto;margin-top:10px}.ff-detail-table{width:100%;border-collapse:collapse;min-width:680px;font-size:13px}.ff-detail-table th,.ff-detail-table td{padding:9px 10px;border-bottom:1px solid #e8eee9;text-align:left;white-space:nowrap}.ff-detail-table th{background:#f1f7f3;color:#315b42}.ff-detail-empty{color:#777;font-size:13px;padding:12px 0}.ff-result-negative{color:#d32626;font-weight:700}.ff-result-positive{color:#16803c;font-weight:700}.ff-detail-note{font-size:12px;color:#777;line-height:1.5;margin-top:8px}@media(max-width:700px){.ff-detail-wrap{padding:12px}.ff-detail-table{font-size:12px}}
 </style></head>
 <body class="dashboard-offline">
 <div class="sidebar">
@@ -376,8 +376,11 @@ async function repairDashboardOnlineHpp(){
 }
 
 function ffDmoney(v){return v==null||!Number.isFinite(Number(v))?'—':rupiah(v)}
+function ffDresult(v){if(v==null||!Number.isFinite(Number(v)))return '—';const n=Number(v);return '__FF_RESULT_'+(n<0?'NEG':'POS')+'__'+rupiah(Math.abs(n))}
+function ffDmonth(v){const m=String(v||'').match(/^(\\d{4})-(\\d{2})$/);if(!m)return v;const names=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];const ix=Number(m[2])-1;return ix>=0&&ix<12?names[ix]+' '+m[1]:v}
 function ffDesc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function ffDtable(id,heads,rows){const el=document.getElementById(id);if(!rows.length){el.innerHTML='<div class="ff-detail-empty">Belum ada data.</div>';return}el.innerHTML='<div class="ff-table-scroll"><table class="ff-detail-table"><thead><tr>'+heads.map(x=>'<th>'+ffDesc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+ffDesc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+function ffDcell(v){const s=String(v??'');if(s.startsWith('__FF_RESULT_NEG__'))return '<span class="ff-result-negative">'+ffDesc(s.slice(17))+'</span>';if(s.startsWith('__FF_RESULT_POS__'))return '<span class="ff-result-positive">'+ffDesc(s.slice(17))+'</span>';return ffDesc(v)}
+function ffDtable(id,heads,rows){const el=document.getElementById(id);if(!rows.length){el.innerHTML='<div class="ff-detail-empty">Belum ada data.</div>';return}el.innerHTML='<div class="ff-table-scroll"><table class="ff-detail-table"><thead><tr>'+heads.map(x=>'<th>'+ffDesc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+ffDcell(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
 function renderDashboardDetails(d){
  const online=document.body.classList.contains('dashboard-online'),months=new Map(),prods=new Map(),recent=[];
  const month=x=>monthOf(x)||'Tidak diketahui';
@@ -402,7 +405,7 @@ function renderDashboardDetails(d){
   const gross=snap?ffDmoney(snap.grossProfit):'—';
   const outside=snap?ffDmoney(snap.outsideHpp):'—';
   const result=snap?ffDmoney(snap.result):'—';
-  return [m,g.rows,g.qty.toLocaleString('id-ID'),ffDmoney(g.rev),ffDmoney(g.net),ffDmoney(g.fee),ffDmoney(g.expense),hpp,gross,outside,result];
+  return [ffDmonth(m),g.rows,g.qty.toLocaleString('id-ID'),ffDmoney(g.rev),ffDmoney(g.net),ffDmoney(g.fee),ffDmoney(g.expense),hpp,snap?ffDresult(snap.grossProfit):gross,outside,snap?ffDresult(snap.result):result];
  });
  ffDtable('ffMonthlyDetail',['Bulan','Baris','Qty','Omzet','Uang Bersih','Potongan','Pengeluaran tercatat','HPP historis','Laba Kotor','Beban di luar HPP','Hasil historis'],mr);
  const pr=[...prods.values()].sort((a,b)=>b.q-a.q).map(p=>[p.name,p.source,p.q.toLocaleString('id-ID'),ffDmoney(p.rev),p.known?ffDmoney(p.hpp):(p.label||'Tidak tersedia per produk')]);
