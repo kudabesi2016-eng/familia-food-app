@@ -3,7 +3,8 @@
   "use strict";
   const fileName = (location.pathname.split("/").pop() || "index.html").toLowerCase();
   const mainMenu = [
-    ["index.html","🏠 Dashboard"],
+    ["index.html","🏠 Dashboard Offline"],
+    ["dashboard-online.html","📱 Dashboard Online"],
     ["penjualan.html","💰 Penjualan"],
     ["operasional.html","🧾 Pengeluaran"],
     ["produk.html","📦 Produk & HPP"],
