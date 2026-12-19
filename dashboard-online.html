@@ -775,7 +775,7 @@ async function loadDashboard(){
     setNumber('newOnProfit',onNewProfit);
     const nm=document.getElementById('newOnMargin'); nm.textContent=onNewMargin.toFixed(2).replace('.',',')+'%'; nm.classList.toggle('negative',onNewMargin<0);
 
-    renderDashboardDetails({offOld,offNew,expenses:validExpenseRows,pname:id=>productMaster.find(p=>String(p.id)===String(id))?.nama_produk||'-',finance:onlineFinanceRows,imported:importedOnlineFinance,histProducts:onlineHistoricalQtyLockedRows,newProducts:[...onlineBatchNew,...onlineSellerNew,...onlineManualNew]});
+    renderDashboardDetails({offOld,offNew,expenses:validExpenseRows.filter(x=>document.body.classList.contains('dashboard-online')?isOnlineExpenseRow(x):!isOnlineExpenseRow(x)),pname:id=>productMaster.find(p=>String(p.id)===String(id))?.nama_produk||'-',finance:onlineFinanceRows,imported:importedOnlineFinance,histProducts:onlineHistoricalQtyLockedRows,newProducts:[...onlineBatchNew,...onlineSellerNew,...onlineManualNew]});
     const status=errors.length?('Sebagian data gagal dimuat: '+errors.join(', ')+'.'):('Database terhubung • Dashboard Offline + Online berhasil dimuat.');
     document.getElementById('statusText').textContent=status;
   }catch(e){
