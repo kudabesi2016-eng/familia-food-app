@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#087443">
-<title>Familia Food - Dashboard</title>
+<title>Familia Food - Dashboard Offline</title>
 <style>
 *{box-sizing:border-box}
 :root{--brand:#146b3a;--brand2:#1f844b;--bg:#f5f7f6;--muted:#777;--danger:#c62828}
@@ -52,11 +52,20 @@ body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#333}
 <link rel="stylesheet" href="android-shell.css">
 <link rel="stylesheet" href="simple-ui.css?v=20261111">
 <script src="simple-ui.js?v=20261111" defer></script>
-</head>
-<body>
+<style>
+/* Dashboard terpisah: hanya mengatur tampilan, tidak mengubah data/rumus. */
+body.dashboard-offline .online-dashboard,
+body.dashboard-online .offline-dashboard,
+body.dashboard-offline .combined-summary,
+body.dashboard-online .combined-summary {display:none!important}
+body.dashboard-online .online-dashboard {display:block!important}
+body.dashboard-offline .offline-dashboard {display:block!important}
+</style></head>
+<body class="dashboard-offline">
 <div class="sidebar">
   <div class="logo">🍀 Familia Food</div>
-  <a class="menu active" href="index.html">🏠 Dashboard</a>
+  <a class="menu active" href="index.html">🏠 Dashboard Offline</a>
+  <a class="menu" href="dashboard-online.html">📱 Dashboard Online</a>
   <a class="menu" href="produk.html">📦 Produk</a>
   <a class="menu" href="bahan-baku.html">🥣 Bahan Baku</a>
   <a class="menu" href="resep.html">📋 Resep</a>
@@ -69,11 +78,11 @@ body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#333}
 </div>
 <div class="main">
   <div class="header">
-    <div><h1>🍀 Dashboard Familia Food</h1><p>POS 2 channel: Offline + Online. Data lama tetap tersambung dengan transaksi baru.</p></div>
+    <div><h1>🍀 Dashboard Offline</h1><p>Ringkasan khusus penjualan dan biaya Offline. Data lama dan transaksi baru tetap digabung.</p></div>
     <button class="refresh" id="refreshBtn" type="button" onclick="refreshDashboard(event)" style="position:relative;z-index:10;pointer-events:auto;cursor:pointer">↻ Muat Ulang</button>
   </div>
 
-  <div class="cards">
+  <div class="cards combined-summary">
     <div class="card"><div class="card-title">Total Pemasukan</div><div class="card-number" id="totalRevenue">Rp 0</div></div>
     <div class="card"><div class="card-title">Total Pengeluaran / Potongan + Biaya Online</div><div class="card-number" id="totalOut">Rp 0</div></div>
     <div class="card"><div class="card-title">Uang Bersih (setelah Semua Pengeluaran)</div><div class="card-number" id="totalNet">Rp 0</div></div>
@@ -84,7 +93,7 @@ body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#333}
     <div class="card"><div class="card-title">Transaksi Baru</div><div class="card-number" id="totalPenjualan">-</div></div>
   </div>
 
-  <div class="channel">
+  <div class="channel offline-dashboard">
     <div class="channel-head"><h2>🛍️ Offline</h2><span class="badge">Data Lama + Transaksi Baru</span></div>
     <div class="channel-grid">
       <div class="mini"><small>Data Lama</small><b id="offOldCount">0 baris</b></div>
@@ -98,7 +107,7 @@ body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#333}
     <div class="note">Offline: Uang Bersih = Pemasukan − seluruh Pengeluaran. Profit = Pemasukan − HPP − Beban di luar HPP. Pengeluaran Bahan Baku tidak dipotong lagi karena sudah termasuk HPP. <span id="offlineHppAudit">Memeriksa HPP produk keluar…</span></div>
   </div>
 
-  <div class="channel">
+  <div class="channel online-dashboard">
     <div class="channel-head"><h2>📱 Online</h2><span class="badge">Audit TikTok + Shopee + Transaksi Baru</span></div>
     <div class="channel-grid">
       <div class="mini"><small>Baris Income Historis</small><b id="onIncomeRows">0</b></div>
@@ -736,7 +745,7 @@ async function loadDashboard(){
     document.getElementById('statusText').textContent=status;
   }catch(e){
     console.error(e);
-    document.getElementById('statusText').textContent='Gagal memuat dashboard. Periksa koneksi database.';
+    document.getElementById('statusText').textContent='Gagal memuat dashboard Offline. Periksa koneksi database.';
   }
 }
 const refreshBtn=document.getElementById('refreshBtn');
