@@ -413,6 +413,7 @@ function renderDashboardDetails(d){
   return [ffDmonth(m),g.rows,g.qty.toLocaleString('id-ID'),ffDmoney(g.rev),ffDmoney(g.net),ffDmoney(g.fee),ffDmoney(g.expense),hpp,gross,outside,result];
  });
  ffDtable('ffMonthlyDetail',['Bulan','Baris','Qty','Omzet','Uang Bersih','Potongan','Pengeluaran tercatat','HPP historis','Laba Kotor','Beban di luar HPP','Hasil setelah biaya tercatat'],mr);
+ const detailNote=document.querySelector('.ff-detail-note');if(detailNote)detailNote.textContent=online?'Rincian online membaca data tersimpan. HPP/profit yang tidak tersedia ditandai, tidak diperkirakan.':'Agustus 2026 dan seterusnya: beban di luar HPP = pengeluaran tercatat selain kategori Bahan Baku agar bahan baku tidak dihitung dua kali. Hasil setelah biaya tercatat mencakup seluruh kategori non-bahan baku, termasuk Lainnya; periksa unsur pribadi sebelum menyebutnya profit bersih.';
  const pr=[...prods.values()].sort((a,b)=>b.q-a.q).map(p=>[p.name,p.source,p.q.toLocaleString('id-ID'),ffDmoney(p.rev),p.known?ffDmoney(p.hpp):(p.label||'Tidak tersedia per produk')]);
  ffDtable('ffProductDetail',['Produk','Sumber','Qty','Omzet','HPP tercatat / status'],pr);
  recent.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
