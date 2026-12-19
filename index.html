@@ -384,13 +384,13 @@ function ffDtable(id,heads,rows){const el=document.getElementById(id);if(!rows.l
 function renderDashboardDetails(d){
  const online=document.body.classList.contains('dashboard-online'),months=new Map(),prods=new Map(),recent=[];
  const month=x=>monthOf(x)||'Tidak diketahui';
- const mget=m=>{if(!months.has(m))months.set(m,{rows:0,qty:0,rev:0,net:0,fee:0,expense:0,hpp:0,hppKnown:true});return months.get(m)};
+ const mget=m=>{if(!months.has(m))months.set(m,{rows:0,qty:0,rev:0,net:0,fee:0,expense:0,expenseInHpp:0,hpp:0,hppKnown:true});return months.get(m)};
  const addp=(name,source,q,rev,hpp,hppLabel)=>{const k=String(name||'-')+'|'+source;if(!prods.has(k))prods.set(k,{name:name||'-',source,q:0,rev:0,hpp:0,known:true,label:hppLabel||''});const p=prods.get(k);p.q+=Number(q||0);p.rev+=Number(rev||0);if(hpp==null){p.known=false;if(hppLabel)p.label=hppLabel;}else p.hpp+=Number(hpp)};
  const addr=(date,source,name,q,amount)=>recent.push({date,source,name:name||'-',q:Number(q||0),amount});
  if(!online){
   d.offOld.forEach(x=>{const m=month(x.periode),q=Number(x.catatan||0),v=Number(x.nominal??x.omzet??x.total??0),g=mget(m);g.rows++;g.qty+=q;g.rev+=v;g.net+=v;addp(x.jenis,'Data Lama',q,v,null,'HPP historis hanya tersedia pada total bulanan terkunci');addr(m,'Data Lama',x.jenis,q,v)});
   d.offNew.forEach(x=>{const m=month(x.tanggal||x.created_time),q=Number(x.qty||0),v=Number(x.omzet_produk??x.total??q*Number(x.harga||0)),h=x.modal_hpp??x.hpp??null,g=mget(m);g.rows++;g.qty+=q;g.rev+=v;g.net+=v;if(h==null)g.hppKnown=false;else g.hpp+=Number(h);addp(x.product_name||d.pname(x.produk_id),'Transaksi Baru',q,v,h==null?null:Number(h));addr(m,'Offline Baru',x.product_name||d.pname(x.produk_id),q,v)});
-  d.expenses.forEach(x=>{const g=mget(month(x.periode||x.tanggal));g.expense+=Number(x.nominal||0)});
+  d.expenses.forEach(x=>{const g=mget(month(x.periode||x.tanggal)),v=Number(x.nominal||0);g.expense+=v;if(String(x.kategori||'').trim().toLowerCase()==='bahan baku')g.expenseInHpp+=v});
  }else{
   d.finance.forEach(x=>{const m=month(x.tanggal),v=Number(x.omzet_produk||0),n=Number(x.uang_bersih||0),g=mget(m);g.rows++;g.rev+=v;g.net+=n;g.fee+=Number(x.biaya_platform??(v-n));addr(m,'Historis Online',x.product_name||'Pencairan marketplace',x.qty,n)});
   d.imported.forEach(x=>{const m=month(x.tanggal||x.paid_time||x.created_time),v=Number(x.order_amount??x.omzet_produk??x.total??0),n=Number(x.uang_bersih||0),g=mget(m);g.rows++;g.rev+=v;g.net+=n;g.fee+=Number(x.biaya_platform??Math.max(0,v-n));addr(m,x.purchase_channel||x.order_channel||x.source||'Online Baru',x.product_name||'Pencairan marketplace',x.qty,n)});
@@ -402,12 +402,17 @@ function renderDashboardDetails(d){
  const mr=[...months.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([m,g])=>{
   const snap=!online?snapshotMap.get(m):null;
   const hpp=snap?ffDmoney(snap.hpp):(g.hppKnown?ffDmoney(g.hpp):'Tidak lengkap');
-  const gross=snap?ffDmoney(snap.grossProfit):'—';
-  const outside=snap?ffDmoney(snap.outsideHpp):'—';
-  const result=snap?ffDmoney(snap.result):'—';
-  return [ffDmonth(m),g.rows,g.qty.toLocaleString('id-ID'),ffDmoney(g.rev),ffDmoney(g.net),ffDmoney(g.fee),ffDmoney(g.expense),hpp,snap?ffDresult(snap.grossProfit):gross,outside,snap?ffDresult(snap.result):result];
+  const isNewOffline=!online&&m>='2026-08';
+  const hasComputedHpp=isNewOffline&&g.hppKnown;
+  const computedGross=hasComputedHpp?g.rev-g.hpp:null;
+  const computedOutside=isNewOffline?Math.max(0,g.expense-g.expenseInHpp):null;
+  const computedResult=hasComputedHpp?computedGross-computedOutside:null;
+  const gross=snap?ffDmoney(snap.grossProfit):(computedGross==null?'—':ffDresult(computedGross));
+  const outside=snap?ffDmoney(snap.outsideHpp):(isNewOffline?ffDmoney(computedOutside):'—');
+  const result=snap?ffDresult(snap.result):(computedResult==null?'—':ffDresult(computedResult));
+  return [ffDmonth(m),g.rows,g.qty.toLocaleString('id-ID'),ffDmoney(g.rev),ffDmoney(g.net),ffDmoney(g.fee),ffDmoney(g.expense),hpp,gross,outside,result];
  });
- ffDtable('ffMonthlyDetail',['Bulan','Baris','Qty','Omzet','Uang Bersih','Potongan','Pengeluaran tercatat','HPP historis','Laba Kotor','Beban di luar HPP','Hasil historis'],mr);
+ ffDtable('ffMonthlyDetail',['Bulan','Baris','Qty','Omzet','Uang Bersih','Potongan','Pengeluaran tercatat','HPP historis','Laba Kotor','Beban di luar HPP','Hasil setelah biaya tercatat'],mr);
  const pr=[...prods.values()].sort((a,b)=>b.q-a.q).map(p=>[p.name,p.source,p.q.toLocaleString('id-ID'),ffDmoney(p.rev),p.known?ffDmoney(p.hpp):(p.label||'Tidak tersedia per produk')]);
  ffDtable('ffProductDetail',['Produk','Sumber','Qty','Omzet','HPP tercatat / status'],pr);
  recent.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
