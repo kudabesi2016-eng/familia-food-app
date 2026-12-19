@@ -61,6 +61,7 @@ body.dashboard-online .combined-summary {display:none!important}
 body.dashboard-online .online-dashboard {display:block!important}
 body.dashboard-offline .offline-dashboard {display:block!important}
 </style><style id="ff-dashboard-detail-style">
+.ff-quick-summary{margin:22px 0 14px;background:#fff;border:1px solid #dce8e1;border-radius:14px;padding:16px}.ff-quick-summary h2{margin:0 0 10px;color:#146b3a;font-size:19px}.ff-quick-summary table{width:100%;border-collapse:collapse;table-layout:fixed}.ff-quick-summary th,.ff-quick-summary td{padding:9px 12px;border-bottom:1px solid #e8eee9;text-align:left;font-size:14px}.ff-quick-summary th{background:#f1f7f3;color:#315b42}.ff-quick-summary td:last-child,.ff-quick-summary th:last-child{text-align:right;font-weight:700}.ff-quick-balance td{background:#f3faf5;color:#146b3a;font-size:15px}.ff-quick-balance td:last-child{font-size:17px}.ff-quick-balance .negative{color:#d32626}.ff-quick-note{margin-top:8px;color:#777;font-size:12px;line-height:1.45}@media(max-width:700px){.ff-quick-summary{padding:10px}.ff-quick-summary th,.ff-quick-summary td{padding:8px;font-size:12px}.ff-quick-summary h2{font-size:17px}}
 .ff-detail-wrap{margin:22px 0;background:#fff;border:1px solid #dce8e1;border-radius:14px;padding:18px}.ff-detail-wrap h2{margin:0 0 12px;color:#146b3a}.ff-detail-wrap details{border:1px solid #e1e9e4;border-radius:10px;padding:12px;margin:10px 0;background:#fbfdfb}.ff-detail-wrap summary{cursor:pointer;color:#146b3a;font-weight:700}.ff-table-scroll{width:100%;overflow-x:hidden;margin-top:10px}.ff-detail-table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;min-width:0;font-size:11px}.ff-detail-table th,.ff-detail-table td{padding:7px 5px;border-bottom:1px solid #e8eee9;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.3}.ff-detail-table th{background:#f1f7f3;color:#315b42;font-size:10px}.ff-detail-empty{color:#777;font-size:13px;padding:12px 0}.ff-result-negative{color:#d32626;font-weight:700}.ff-result-positive{color:#16803c;font-weight:700}.ff-detail-note{font-size:12px;color:#777;line-height:1.5;margin-top:8px}@media(max-width:1100px){.ff-detail-table{font-size:10px}.ff-detail-table th,.ff-detail-table td{padding:6px 4px}}@media(max-width:700px){.ff-detail-wrap{padding:10px}.ff-detail-table{font-size:9px}.ff-detail-table th,.ff-detail-table td{padding:5px 3px;line-height:1.2}}
 </style></head>
 <body class="dashboard-offline">
@@ -133,6 +134,15 @@ body.dashboard-offline .offline-dashboard {display:block!important}
     </div>
   </div>
 
+<div class="ff-quick-summary" aria-label="Ringkasan cepat pemasukan dan pengeluaran">
+<h2>💰 Ringkasan Cepat Usaha</h2>
+<table><thead><tr><th>Keterangan</th><th>Jumlah</th></tr></thead><tbody>
+<tr><td>Total Pemasukan</td><td id="ffQuickIncome">Memuat...</td></tr>
+<tr><td>Total Pengeluaran</td><td id="ffQuickExpense">Memuat...</td></tr>
+<tr class="ff-quick-balance"><td><strong>Sisa Uang Usaha</strong></td><td id="ffQuickBalance">Memuat...</td></tr>
+</tbody></table>
+<div class="ff-quick-note">Ringkasan seluruh data Offline yang tersedia. Sisa uang usaha = total pemasukan − total pengeluaran. Rincian lengkap tetap ada di bawah.</div>
+</div>
 <div class="ff-detail-wrap"><h2>📊 Rincian Dashboard</h2>
 <details open><summary>Rekap Bulanan</summary><div id="ffMonthlyDetail" class="ff-detail-empty">Memuat...</div></details>
 <details><summary>Rincian per Produk</summary><div id="ffProductDetail" class="ff-detail-empty">Memuat...</div></details>
@@ -383,6 +393,15 @@ function ffDcell(v){const s=String(v??'');if(s.startsWith('__FF_RESULT_NEG__'))r
 function ffDtable(id,heads,rows){const el=document.getElementById(id);if(!rows.length){el.innerHTML='<div class="ff-detail-empty">Belum ada data.</div>';return}el.innerHTML='<div class="ff-table-scroll"><table class="ff-detail-table"><thead><tr>'+heads.map(x=>'<th>'+ffDesc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+ffDcell(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
 function renderDashboardDetails(d){
  const online=document.body.classList.contains('dashboard-online'),months=new Map(),prods=new Map(),recent=[];
+ if(!online){
+  const totalIncome=d.offOld.reduce((s,x)=>s+Number(x.nominal??x.omzet??x.total??0),0)+d.offNew.reduce((s,x)=>s+Number(x.omzet_produk??x.total??Number(x.qty||0)*Number(x.harga||0)),0);
+  const totalExpense=d.expenses.reduce((s,x)=>s+Number(x.nominal||0),0);
+  const balance=totalIncome-totalExpense;
+  const incomeEl=document.getElementById('ffQuickIncome'),expenseEl=document.getElementById('ffQuickExpense'),balanceEl=document.getElementById('ffQuickBalance');
+  if(incomeEl)incomeEl.textContent=ffDmoney(totalIncome);
+  if(expenseEl)expenseEl.textContent=ffDmoney(totalExpense);
+  if(balanceEl){balanceEl.textContent=ffDresult(balance);balanceEl.classList.toggle('negative',balance<0)}
+ }
  const month=x=>monthOf(x)||'Tidak diketahui';
  const mget=m=>{if(!months.has(m))months.set(m,{rows:0,qty:0,rev:0,net:0,fee:0,expense:0,expenseInHpp:0,hpp:0,hppKnown:true});return months.get(m)};
  const addp=(name,source,q,rev,hpp,hppLabel)=>{const k=String(name||'-')+'|'+source;if(!prods.has(k))prods.set(k,{name:name||'-',source,q:0,rev:0,hpp:0,known:true,label:hppLabel||''});const p=prods.get(k);p.q+=Number(q||0);p.rev+=Number(rev||0);if(hpp==null){p.known=false;if(hppLabel)p.label=hppLabel;}else p.hpp+=Number(hpp)};
