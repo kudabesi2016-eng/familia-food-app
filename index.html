@@ -60,6 +60,8 @@ body.dashboard-offline .combined-summary,
 body.dashboard-online .combined-summary {display:none!important}
 body.dashboard-online .online-dashboard {display:block!important}
 body.dashboard-offline .offline-dashboard {display:block!important}
+</style><style id="ff-dashboard-detail-style">
+.ff-detail-wrap{margin:22px 0;background:#fff;border:1px solid #dce8e1;border-radius:14px;padding:18px}.ff-detail-wrap h2{margin:0 0 12px;color:#146b3a}.ff-detail-wrap details{border:1px solid #e1e9e4;border-radius:10px;padding:12px;margin:10px 0;background:#fbfdfb}.ff-detail-wrap summary{cursor:pointer;color:#146b3a;font-weight:700}.ff-table-scroll{overflow:auto;margin-top:10px}.ff-detail-table{width:100%;border-collapse:collapse;min-width:680px;font-size:13px}.ff-detail-table th,.ff-detail-table td{padding:9px 10px;border-bottom:1px solid #e8eee9;text-align:left;white-space:nowrap}.ff-detail-table th{background:#f1f7f3;color:#315b42}.ff-detail-empty{color:#777;font-size:13px;padding:12px 0}.ff-detail-note{font-size:12px;color:#777;line-height:1.5;margin-top:8px}@media(max-width:700px){.ff-detail-wrap{padding:12px}.ff-detail-table{font-size:12px}}
 </style></head>
 <body class="dashboard-offline">
 <div class="sidebar">
@@ -131,6 +133,11 @@ body.dashboard-offline .offline-dashboard {display:block!important}
     </div>
   </div>
 
+<div class="ff-detail-wrap"><h2>📊 Rincian Dashboard</h2>
+<details open><summary>Rekap Bulanan</summary><div id="ffMonthlyDetail" class="ff-detail-empty">Memuat...</div></details>
+<details><summary>Rincian per Produk</summary><div id="ffProductDetail" class="ff-detail-empty">Memuat...</div></details>
+<details><summary>Transaksi Terbaru</summary><div id="ffRecentDetail" class="ff-detail-empty">Memuat...</div></details>
+<div class="ff-detail-note">Rincian membaca data yang tersimpan. HPP/profit yang tidak tersedia ditandai, tidak diperkirakan.</div></div>
   <div class="channel">
     <div class="channel-head"><h2>🧾 Operasional</h2><span class="badge">Bulan berjalan • tidak mengubah rumus laba</span></div>
     <div class="channel-grid">
@@ -368,6 +375,33 @@ async function repairDashboardOnlineHpp(){
   await loadDashboard();
 }
 
+function ffDmoney(v){return v==null||!Number.isFinite(Number(v))?'—':rupiah(v)}
+function ffDesc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function ffDtable(id,heads,rows){const el=document.getElementById(id);if(!rows.length){el.innerHTML='<div class="ff-detail-empty">Belum ada data.</div>';return}el.innerHTML='<div class="ff-table-scroll"><table class="ff-detail-table"><thead><tr>'+heads.map(x=>'<th>'+ffDesc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+ffDesc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+function renderDashboardDetails(d){
+ const online=document.body.classList.contains('dashboard-online'),months=new Map(),prods=new Map(),recent=[];
+ const month=x=>monthOf(x)||'Tidak diketahui';
+ const mget=m=>{if(!months.has(m))months.set(m,{rows:0,qty:0,rev:0,net:0,fee:0,expense:0,hpp:0,hppKnown:true});return months.get(m)};
+ const addp=(name,source,q,rev,hpp)=>{const k=String(name||'-')+'|'+source;if(!prods.has(k))prods.set(k,{name:name||'-',source,q:0,rev:0,hpp:0,known:true});const p=prods.get(k);p.q+=Number(q||0);p.rev+=Number(rev||0);if(hpp==null)p.known=false;else p.hpp+=Number(hpp)};
+ const addr=(date,source,name,q,amount)=>recent.push({date,source,name:name||'-',q:Number(q||0),amount});
+ if(!online){
+  d.offOld.forEach(x=>{const m=month(x.periode),q=Number(x.catatan||0),v=Number(x.nominal??x.omzet??x.total??0),g=mget(m);g.rows++;g.qty+=q;g.rev+=v;g.net+=v;addp(x.jenis,'Data Lama',q,v,null);addr(m,'Data Lama',x.jenis,q,v)});
+  d.offNew.forEach(x=>{const m=month(x.tanggal||x.created_time),q=Number(x.qty||0),v=Number(x.omzet_produk??x.total??q*Number(x.harga||0)),h=x.modal_hpp??x.hpp??null,g=mget(m);g.rows++;g.qty+=q;g.rev+=v;g.net+=v;if(h==null)g.hppKnown=false;else g.hpp+=Number(h);addp(x.product_name||d.pname(x.produk_id),'Transaksi Baru',q,v,h==null?null:Number(h));addr(m,'Offline Baru',x.product_name||d.pname(x.produk_id),q,v)});
+  d.expenses.forEach(x=>{const g=mget(month(x.periode||x.tanggal));g.expense+=Number(x.nominal||0)});
+ }else{
+  d.finance.forEach(x=>{const m=month(x.tanggal),v=Number(x.omzet_produk||0),n=Number(x.uang_bersih||0),g=mget(m);g.rows++;g.rev+=v;g.net+=n;g.fee+=Number(x.biaya_platform??(v-n));addr(m,'Historis Online',x.product_name||'Pencairan marketplace',x.qty,n)});
+  d.imported.forEach(x=>{const m=month(x.tanggal||x.paid_time||x.created_time),v=Number(x.order_amount??x.omzet_produk??x.total??0),n=Number(x.uang_bersih||0),g=mget(m);g.rows++;g.rev+=v;g.net+=n;g.fee+=Number(x.biaya_platform??Math.max(0,v-n));addr(m,x.purchase_channel||x.order_channel||x.source||'Online Baru',x.product_name||'Pencairan marketplace',x.qty,n)});
+  d.histProducts.forEach(x=>{const m=month(x.tanggal||x.paid_time||x.created_time),q=Number(x.qty||0),v=Number(x.omzet_produk||0),h=x.modal_hpp??x.hpp??null,g=mget(m);g.rows++;g.qty+=q;if(h==null)g.hppKnown=false;else g.hpp+=Number(h);addp(x.product_name,'Historis marketplace',q,v,h==null?null:Number(h));addr(m,'TikTok/Shopee historis',x.product_name,q,v)});
+  d.newProducts.forEach(x=>{const m=month(x.tanggal||x.paid_time||x.created_time),q=Number(x.qty||0),v=Number(x.omzet_produk??x.order_amount??x.total??0),h=x.modal_hpp??x.hpp??null,g=mget(m);g.rows++;g.qty+=q;g.rev+=v;g.net+=Number(x.uang_bersih??v);if(h==null)g.hppKnown=false;else g.hpp+=Number(h);addp(x.product_name,x.purchase_channel||x.order_channel||'Transaksi Online Baru',q,v,h==null?null:Number(h));addr(m,x.purchase_channel||x.order_channel||x.source||'Online Baru',x.product_name,q,v)});
+  d.expenses.forEach(x=>{const g=mget(month(x.periode||x.tanggal));g.expense+=Number(x.nominal||0)});
+ }
+ const mr=[...months.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([m,g])=>[m,g.rows,g.qty.toLocaleString('id-ID'),ffDmoney(g.rev),ffDmoney(g.net),ffDmoney(g.fee),ffDmoney(g.expense),g.hppKnown?ffDmoney(g.hpp):'Tidak lengkap']);
+ ffDtable('ffMonthlyDetail',['Bulan','Baris','Qty','Omzet','Uang Bersih','Potongan','Pengeluaran','HPP tercatat'],mr);
+ const pr=[...prods.values()].sort((a,b)=>b.q-a.q).map(p=>[p.name,p.source,p.q.toLocaleString('id-ID'),ffDmoney(p.rev),p.known?ffDmoney(p.hpp):'Tidak lengkap']);
+ ffDtable('ffProductDetail',['Produk','Sumber','Qty','Omzet','HPP tercatat'],pr);
+ recent.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ ffDtable('ffRecentDetail',['Tanggal/Periode','Sumber','Produk/Keterangan','Qty','Nominal'],recent.slice(0,50).map(x=>[x.date,x.source,x.name,x.q.toLocaleString('id-ID'),ffDmoney(x.amount)]));
+}
 async function loadDashboard(){
   document.getElementById('statusText').textContent='Memuat data dari database...';
   try{
@@ -741,6 +775,7 @@ async function loadDashboard(){
     setNumber('newOnProfit',onNewProfit);
     const nm=document.getElementById('newOnMargin'); nm.textContent=onNewMargin.toFixed(2).replace('.',',')+'%'; nm.classList.toggle('negative',onNewMargin<0);
 
+    renderDashboardDetails({offOld,offNew,expenses:validExpenseRows,pname:id=>productMaster.find(p=>String(p.id)===String(id))?.nama_produk||'-',finance:onlineFinanceRows,imported:importedOnlineFinance,histProducts:onlineHistoricalQtyLockedRows,newProducts:[...onlineBatchNew,...onlineSellerNew,...onlineManualNew]});
     const status=errors.length?('Sebagian data gagal dimuat: '+errors.join(', ')+'.'):('Database terhubung • Dashboard Offline + Online berhasil dimuat.');
     document.getElementById('statusText').textContent=status;
   }catch(e){
