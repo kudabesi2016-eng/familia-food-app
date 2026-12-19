@@ -422,8 +422,8 @@ function renderDashboardDetails(d){
    picker.step='1';
    picker.value=period==='year'?String(now.getFullYear()):period==='month'?todayKey.slice(0,7):todayKey;
   };
-  const applyPeriod=period=>{
-   selected=period;setPickerMode(period);
+  const applyPeriod=(period,resetPicker=false)=>{
+   if(period!==selected||resetPicker){selected=period;setPickerMode(period);}
    const raw=picker?.value||todayKey;
    let income=0,expense=0,undated=0,label='';
    const chosenDate=period==='year'?null:period==='month'?null:parseLocal(raw);
@@ -453,9 +453,9 @@ function renderDashboardDetails(d){
    if(le)le.textContent=label+((period==='day'||period==='week')?' • Data historis tanpa tanggal harian tidak dapat dirinci pada periode ini.':'');
    document.querySelectorAll('.ff-period-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.period===period));
   };
-  document.querySelectorAll('.ff-period-tabs button').forEach(b=>b.onclick=()=>applyPeriod(b.dataset.period));
-  if(picker)picker.onchange=()=>applyPeriod(selected);
-  applyPeriod('month');
+  document.querySelectorAll('.ff-period-tabs button').forEach(b=>b.onclick=()=>applyPeriod(b.dataset.period,true));
+  if(picker)picker.onchange=()=>applyPeriod(selected,false);
+  applyPeriod('month',true);
  }
  const month=x=>monthOf(x)||'Tidak diketahui';
  const mget=m=>{if(!months.has(m))months.set(m,{rows:0,qty:0,rev:0,net:0,fee:0,expense:0,expenseInHpp:0,hpp:0,hppKnown:true});return months.get(m)};
