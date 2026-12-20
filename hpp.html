@@ -324,7 +324,26 @@ grid-template-columns:1fr;
 <h1>🧮 Kalkulator HPP</h1>
 
 <div class="subtitle">
-HPP tetap per produk. OH harian Rp415.000 dibagi satu kali ke total PCS semua produk pada hari yang sama; setiap produk hanya menerima alokasi sesuai jumlah PCS-nya.
+HPP tetap per produk. Catat jumlah produksi harian Naget dan empat varian kelompok Cireng; OH harian dibagi satu kali berdasarkan total PCS gabungan.
+</div>
+
+<div class="subtitle">Catat produksi harian. OH Rp415.000 dibagi satu kali ke total PCS Naget dan seluruh kelompok Cireng. HPP bahan tetap dihitung per produk.</div>
+
+<div class="box" style="margin:16px 0;padding:18px;border:1px solid #dce9e1;border-radius:12px;">
+<h3 style="margin:0 0 12px;color:#147a4b;">Data Produksi Harian</h3>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;">
+<div><label>Tanggal Produksi</label><input type="date" id="tanggalProduksiHarian"></div>
+<div><label>Naget (PCS)</label><input type="number" id="pcsNagetHarian" min="0" step="1" placeholder="0"></div>
+<div><label>Cireng Isi (PCS)</label><input type="number" id="pcsCirengIsiHarian" min="0" step="1" placeholder="0"></div>
+<div><label>Cireng Biasa (PCS)</label><input type="number" id="pcsCirengBiasaHarian" min="0" step="1" placeholder="0"></div>
+<div><label>Cireng Crispy (PCS)</label><input type="number" id="pcsCirengCrispyHarian" min="0" step="1" placeholder="0"></div>
+<div><label>Cibay (PCS)</label><input type="number" id="pcsCibayHarian" min="0" step="1" placeholder="0"></div>
+</div>
+<div style="margin-top:12px;padding:12px;background:#eff8f2;border-radius:8px;">
+<strong>Total produksi harian: <span id="totalPcsHarianLabel">0 PCS</span></strong><br>
+<strong>OH per PCS: <span id="ohPerPcsHarianLabel">Belum dihitung</span></strong>
+<div style="font-size:12px;color:#68756e;margin-top:5px;">Data tersimpan di browser pada perangkat ini berdasarkan tanggal produksi. Masukkan jumlah aktual, bukan jumlah penjualan.</div>
+</div>
 </div>
 
 
@@ -359,16 +378,9 @@ Pilih Produk
 </div>
 
 <div class="box">
-
 <label>Produksi Produk Ini (PCS)</label>
-
-<input
-type="number"
-id="jumlahProduksi"
-min="1"
-placeholder="Contoh: 100"
->
-
+<input type="number" id="jumlahProduksi" min="1" placeholder="Terisi otomatis dari data produksi harian" readonly>
+<div style="font-size:12px;color:#68756e;margin-top:6px;">Diambil otomatis sesuai produk yang dipilih pada Data Produksi Harian.</div>
 </div>
 
 
@@ -387,15 +399,9 @@ value="Rp0"
 
 
 <div class="box">
-<label>1. Total OH Harian Semua Produk (Rp)</label>
+<label>Total OH Harian Semua Produk (Rp)</label>
 <input type="number" id="totalOhHarian" min="0" step="1" value="415000">
 <div style="font-size:12px;color:#68756e;margin-top:6px;">Gas + listrik + gaji + biaya lainnya. Nilai awal Rp415.000; ubah jika biaya harian berubah.</div>
-</div>
-
-<div class="box">
-<label>2. Total PCS Semua Produk Hari Itu</label>
-<input type="number" id="totalProduksiHarian" min="1" step="1" placeholder="Masukkan total PCS Naget + Cireng + Cibay + produk lain">
-<div style="font-size:12px;color:#68756e;margin-top:6px;">Jumlah Naget + Cireng + Cibay + produk lain pada hari yang sama.</div>
 </div>
 
 <div class="box">
@@ -912,17 +918,69 @@ return harga * jumlah;
    BIAYA PRODUKSI / OVERHEAD AKTUAL
 ========================= */
 
+const CAMPOS_PRODUCAO_DIA = ["pcsNagetHarian","pcsCirengIsiHarian","pcsCirengBiasaHarian","pcsCirengCrispyHarian","pcsCibayHarian"];
+
+function chaveProducaoDia(){
+  return "familia_hpp_producao_" + (document.getElementById("tanggalProduksiHarian")?.value || "sem-data");
+}
+function lerProducaoDia(){
+  try{return JSON.parse(localStorage.getItem(chaveProducaoDia()) || "{}");}catch(e){return {};}
+}
+function guardarProducaoDia(){
+  const dados={};
+  CAMPOS_PRODUCAO_DIA.forEach(id=>dados[id]=Math.max(0,Number(document.getElementById(id).value||0)));
+  localStorage.setItem(chaveProducaoDia(),JSON.stringify(dados));
+  atualizarTotalProducaoDia();
+}
+function carregarProducaoDia(){
+  const dados=lerProducaoDia();
+  CAMPOS_PRODUCAO_DIA.forEach(id=>document.getElementById(id).value=dados[id]||"");
+  atualizarTotalProducaoDia();
+}
+function totalPcsProduzidosDia(){
+  return CAMPOS_PRODUCAO_DIA.reduce((s,id)=>s+Math.max(0,Number(document.getElementById(id)?.value||0)),0);
+}
+function pcsUntukProdukTerpilih(){
+  if(!produkTerpilih)return 0;
+  if(isNagetSelection() || namaKunciProduk(produkTerpilih.nama_produk).includes("naget"))
+    return Number(document.getElementById("pcsNagetHarian").value||0);
+  const nama=namaKunciProduk(produkTerpilih.nama_produk);
+  if(nama.includes("cireng") && nama.includes("isi"))return Number(document.getElementById("pcsCirengIsiHarian").value||0);
+  if(nama.includes("cireng") && (nama.includes("crispy")||nama.includes("krispi")))return Number(document.getElementById("pcsCirengCrispyHarian").value||0);
+  if(nama.includes("cireng"))return Number(document.getElementById("pcsCirengBiasaHarian").value||0);
+  if(nama.includes("cibay"))return Number(document.getElementById("pcsCibayHarian").value||0);
+  return 0;
+}
+function sinkronProduksiProduk(){
+  const pcs=pcsUntukProdukTerpilih();
+  const input=document.getElementById("jumlahProduksi");
+  if(input)input.value=pcs>0?pcs:"";
+  const total=document.getElementById("totalProduksiHarian");
+  if(total)total.value=totalPcsProduksiDia();
+}
+function atualizarTotalProducaoDia(){
+  const total=totalPcsProduksiDia();
+  const totalField=document.getElementById("totalProduksiHarian");
+  if(totalField)totalField.value=total||"";
+  const label=document.getElementById("totalPcsHarianLabel");
+  if(label)label.textContent=total.toLocaleString("id-ID")+" PCS";
+  const oh=Math.max(0,Number(document.getElementById("totalOhHarian")?.value||0));
+  const ohLabel=document.getElementById("ohPerPcsHarianLabel");
+  if(ohLabel)ohLabel.textContent=total>0?rupiah(oh/total):"Belum dihitung";
+  sinkronProduksiProduk();
+  if(produkTerpilih)hitungSemua();
+}
 function hitungBiayaProduksi(){
-  const ohHarian = Math.max(0, Number(document.getElementById("totalOhHarian")?.value || 0));
-  const totalPcsHarian = Math.max(0, Number(document.getElementById("totalProduksiHarian")?.value || 0));
-  const pcsProdukIni = Math.max(0, Number(document.getElementById("jumlahProduksi")?.value || 0));
-  const valid = totalPcsHarian > 0 && pcsProdukIni > 0 && totalPcsHarian >= pcsProdukIni;
-  const ohPerPcs = valid ? ohHarian / totalPcsHarian : 0;
-  const alokasi = valid ? ohPerPcs * pcsProdukIni : 0;
-  const field = document.getElementById("biayaProduksi");
-  if(field) field.value = alokasi.toFixed(2);
-  const perPcsField = document.getElementById("hasilOhPerPcs");
-  if(perPcsField) perPcsField.textContent = valid ? rupiah(ohPerPcs) : "Belum lengkap";
+  const ohHarian=Math.max(0,Number(document.getElementById("totalOhHarian")?.value||0));
+  const totalPcsHarian=totalPcsProduksiDia();
+  const pcsProdukIni=Math.max(0,Number(document.getElementById("jumlahProduksi")?.value||0));
+  const valid=totalPcsHarian>0&&pcsProdukIni>0&&totalPcsHarian>=pcsProdukIni;
+  const ohPerPcs=valid?ohHarian/totalPcsHarian:0;
+  const alokasi=valid?ohPerPcs*pcsProdukIni:0;
+  const field=document.getElementById("biayaProduksi");
+  if(field)field.value=alokasi.toFixed(2);
+  const perPcsField=document.getElementById("hasilOhPerPcs");
+  if(perPcsField)perPcsField.textContent=valid?rupiah(ohPerPcs):"Belum lengkap";
   return alokasi;
 }
 
@@ -1122,15 +1180,11 @@ function hitungSemua(){
    PILIH PRODUK / UKURAN NAGET
 ========================= */
 
-document.getElementById("jumlahProduksi").addEventListener("input", function(){
-  if (produkTerpilih || isNagetSelection()) hitungSemua();
-});
 document.getElementById("totalOhHarian").addEventListener("input", function(){
-  if (produkTerpilih || isNagetSelection()) hitungSemua();
+  atualizarTotalProducaoDia();
 });
-document.getElementById("totalProduksiHarian").addEventListener("input", function(){
-  if (produkTerpilih || isNagetSelection()) hitungSemua();
-});
+document.getElementById("tanggalProduksiHarian").addEventListener("change", carregarProducaoDia);
+CAMPOS_PRODUCAO_DIA.forEach(id=>document.getElementById(id).addEventListener("input",guardarProducaoDia));
 
 document.getElementById("isiBungkusSelect").addEventListener("change", function(){
   if(!isNagetSelection()) return;
@@ -1198,6 +1252,7 @@ document.getElementById("produkSelect").addEventListener("change", async functio
   }
 
   tampilkanResep();
+  sinkronProduksiProduk();
   hitungSemua();
 });
 
@@ -1363,6 +1418,17 @@ status.className =
 
 }
 
+
+/* Muat data produksi harian lokal per tanggal */
+(function initProduksiHarian(){
+  const tanggal=document.getElementById("tanggalProduksiHarian");
+  if(tanggal){
+    const now=new Date();
+    const localDate=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    tanggal.value=localDate;
+    carregarProducaoDia();
+  }
+})();
 
 /* =========================
    INIT
