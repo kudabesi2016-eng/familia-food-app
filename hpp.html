@@ -324,7 +324,7 @@ grid-template-columns:1fr;
 <h1>🧮 Kalkulator HPP</h1>
 
 <div class="subtitle">
-Isi jumlah produksi produk ini. OH dibagi rata ke seluruh PCS yang diproduksi hari itu.
+HPP tetap per produk. OH harian Rp415.000 dibagi satu kali ke total PCS semua produk pada hari yang sama; setiap produk hanya menerima alokasi sesuai jumlah PCS-nya.
 </div>
 
 
@@ -497,13 +497,13 @@ Rp0
 
 
 <div class="result-row">
+<span>OH per PCS (sama untuk semua produk hari itu)</span>
+<strong id="hasilOhPerPcs">Rp0</strong>
+</div>
 
-<span>Alokasi OH Produk Ini</span>
-
-<strong id="hasilProduksi">
-Rp0
-</strong>
-
+<div class="result-row">
+<span>Total Alokasi OH untuk Batch Produk Ini</span>
+<strong id="hasilProduksi">Rp0</strong>
 </div>
 
 
@@ -916,10 +916,13 @@ function hitungBiayaProduksi(){
   const ohHarian = Math.max(0, Number(document.getElementById("totalOhHarian")?.value || 0));
   const totalPcsHarian = Math.max(0, Number(document.getElementById("totalProduksiHarian")?.value || 0));
   const pcsProdukIni = Math.max(0, Number(document.getElementById("jumlahProduksi")?.value || 0));
-  const ohPerPcs = totalPcsHarian > 0 ? ohHarian / totalPcsHarian : 0;
-  const alokasi = ohPerPcs * pcsProdukIni;
+  const valid = totalPcsHarian > 0 && pcsProdukIni > 0 && totalPcsHarian >= pcsProdukIni;
+  const ohPerPcs = valid ? ohHarian / totalPcsHarian : 0;
+  const alokasi = valid ? ohPerPcs * pcsProdukIni : 0;
   const field = document.getElementById("biayaProduksi");
-  if(field) field.value = totalPcsHarian > 0 ? alokasi.toFixed(2) : "0";
+  if(field) field.value = alokasi.toFixed(2);
+  const perPcsField = document.getElementById("hasilOhPerPcs");
+  if(perPcsField) perPcsField.textContent = valid ? rupiah(ohPerPcs) : "Belum lengkap";
   return alokasi;
 }
 
@@ -1083,7 +1086,9 @@ function hitungSemua(){
   jumlahHasilProduksi = nilaiManual;
 
   const isi = getIsiProduk();
+  const totalPcsHarian = Number(document.getElementById("totalProduksiHarian")?.value || 0);
   const biayaProduksi = hitungBiayaProduksi();
+  const ohValid = totalPcsHarian > 0 && jumlahHasilProduksi > 0 && totalPcsHarian >= jumlahHasilProduksi;
   const biayaBahanBatch = totalBiayaBahan * jumlahHasilProduksi;
   const totalModal = biayaBahanBatch + biayaProduksi;
   const hppOfflinePack = hitungHppReal(totalModal, jumlahHasilProduksi, isi);
@@ -1108,7 +1113,7 @@ function hitungSemua(){
   document.getElementById("hasilUntungOffline").textContent = hargaOffline > 0 ? rupiah(untungOffline) : "Belum diisi";
   document.getElementById("hasilUntungOnline").textContent = hargaOnline > 0 ? rupiah(untungOnline) : "Belum diisi";
 
-  document.getElementById("btnSimpan").disabled = hppOfflinePack <= 0 || jumlahHasilProduksi <= 0;
+  document.getElementById("btnSimpan").disabled = hppOfflinePack <= 0 || jumlahHasilProduksi <= 0 || !ohValid;
 }
 
 
