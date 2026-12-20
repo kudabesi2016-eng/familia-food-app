@@ -387,17 +387,21 @@ value="Rp0"
 
 
 <div class="box">
+<label>Total Overhead Harian Seluruh Produksi (Rp)</label>
+<input type="number" id="totalOhHarian" min="0" step="1" value="415000">
+<div style="font-size:12px;color:#68756e;margin-top:6px;">Dasar awal: gas Rp50.000 + listrik Rp15.000 + gaji Rp300.000 + lainnya Rp50.000 = Rp415.000 per hari. Bisa disesuaikan jika biaya harian berubah.</div>
+</div>
 
-<label>Biaya Produksi / Overhead Aktual</label>
+<div class="box">
+<label>Total Produksi Semua Produk Hari Itu (PCS)</label>
+<input type="number" id="totalProduksiHarian" min="1" step="1" placeholder="Masukkan total PCS Naget + Cireng + Cibay + produk lain">
+<div style="font-size:12px;color:#68756e;margin-top:6px;">Jumlah gabungan seluruh produk pada hari produksi yang sama. Wajib diisi agar OH per PCS bisa dihitung.</div>
+</div>
 
-<input
-type="number"
-id="biayaProduksi"
-min="0"
-step="0.01"
-placeholder="Masukkan biaya produksi / overhead aktual"
->
-
+<div class="box">
+<label>Alokasi Overhead untuk Produk Ini (Rp)</label>
+<input type="number" id="biayaProduksi" min="0" step="0.01" readonly value="0">
+<div style="font-size:12px;color:#68756e;margin-top:6px;">Dihitung otomatis: OH harian ÷ total PCS seluruh produk × hasil PCS produk ini.</div>
 </div>
 
 
@@ -909,7 +913,14 @@ return harga * jumlah;
 ========================= */
 
 function hitungBiayaProduksi(){
-  return Math.max(0, Number(document.getElementById("biayaProduksi").value || 0));
+  const ohHarian = Math.max(0, Number(document.getElementById("totalOhHarian")?.value || 0));
+  const totalPcsHarian = Math.max(0, Number(document.getElementById("totalProduksiHarian")?.value || 0));
+  const pcsProdukIni = Math.max(0, Number(document.getElementById("jumlahProduksi")?.value || 0));
+  const ohPerPcs = totalPcsHarian > 0 ? ohHarian / totalPcsHarian : 0;
+  const alokasi = ohPerPcs * pcsProdukIni;
+  const field = document.getElementById("biayaProduksi");
+  if(field) field.value = totalPcsHarian > 0 ? alokasi.toFixed(2) : "0";
+  return alokasi;
 }
 
 
@@ -1107,6 +1118,12 @@ function hitungSemua(){
 ========================= */
 
 document.getElementById("jumlahProduksi").addEventListener("input", function(){
+  if (produkTerpilih || isNagetSelection()) hitungSemua();
+});
+document.getElementById("totalOhHarian").addEventListener("input", function(){
+  if (produkTerpilih || isNagetSelection()) hitungSemua();
+});
+document.getElementById("totalProduksiHarian").addEventListener("input", function(){
   if (produkTerpilih || isNagetSelection()) hitungSemua();
 });
 
