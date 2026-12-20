@@ -331,6 +331,7 @@ HPP tetap per produk. Catat jumlah produksi harian Naget dan empat varian kelomp
 
 <div class="box" style="margin:16px 0;padding:18px;border:1px solid #dce9e1;border-radius:12px;">
 <h3 style="margin:0 0 12px;color:#147a4b;">Data Produksi Harian</h3>
+<input type="hidden" id="totalProduksiHarian" value="0">
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;">
 <div><label>Tanggal Produksi</label><input type="date" id="tanggalProduksiHarian"></div>
 <div><label>Naget (PCS)</label><input type="number" id="pcsNagetHarian" min="0" step="1" placeholder="0"></div>
@@ -1144,7 +1145,7 @@ function hitungSemua(){
   jumlahHasilProduksi = nilaiManual;
 
   const isi = getIsiProduk();
-  const totalPcsHarian = Number(document.getElementById("totalProduksiHarian")?.value || 0);
+  const totalPcsHarian = totalPcsProduksiDia();
   const biayaProduksi = hitungBiayaProduksi();
   const ohValid = totalPcsHarian > 0 && jumlahHasilProduksi > 0 && totalPcsHarian >= jumlahHasilProduksi;
   const biayaBahanBatch = totalBiayaBahan * jumlahHasilProduksi;
