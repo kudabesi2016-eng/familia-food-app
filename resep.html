@@ -425,12 +425,12 @@ td{
     <div class="total-box">
 
       <div>
-        Total biaya bahan:
+        Biaya bahan per 1 PCS:
         <strong id="totalBahan">Rp0</strong>
       </div>
 
       <div style="margin-top:8px;">
-        Biaya bahan per PCS:
+        Total biaya bahan untuk batch:
         <strong id="biayaPerUnit">Rp0</strong>
       </div>
 
@@ -1074,21 +1074,14 @@ function hitungTotal(){
     );
 
 
+  // Takaran resep disimpan untuk 1 PCS.
+  // Total resep adalah biaya bahan per PCS; hasil batch hanya untuk
+  // menghitung total kebutuhan biaya bahan seluruh produksi.
   document.getElementById("totalBahan").textContent =
     rupiah(total);
 
-
-  if(hasil > 0){
-
-    document.getElementById("biayaPerUnit").textContent =
-      rupiah(total / hasil);
-
-  }else{
-
-    document.getElementById("biayaPerUnit").textContent =
-      "Rp0";
-
-  }
+  document.getElementById("biayaPerUnit").textContent =
+    hasil > 0 ? rupiah(total * hasil) : "Rp0";
 
 }
 
