@@ -136,7 +136,7 @@ body.dashboard-offline .offline-dashboard {display:block!important}
   </div>
 
 <div class="ff-quick-summary" aria-label="Ringkasan cepat pemasukan dan pengeluaran">
-<h2>💰 Ringkasan Cepat Usaha</h2>
+<h2>💰 Ringkasan Arus Kas Offline</h2>
 <div class="ff-period-tabs" role="group" aria-label="Periode ringkasan">
 <button type="button" data-period="day">Harian</button>
 <button type="button" data-period="week">Mingguan</button>
@@ -148,9 +148,9 @@ body.dashboard-offline .offline-dashboard {display:block!important}
 <table><thead><tr><th>Keterangan</th><th>Jumlah</th></tr></thead><tbody>
 <tr><td>Total Pemasukan</td><td id="ffQuickIncome">Memuat...</td></tr>
 <tr><td>Total Pengeluaran</td><td id="ffQuickExpense">Memuat...</td></tr>
-<tr class="ff-quick-balance"><td><strong>Sisa Uang Usaha</strong></td><td id="ffQuickBalance">Memuat...</td></tr>
+<tr class="ff-quick-balance"><td><strong>Arus Kas Bersih</strong></td><td id="ffQuickBalance">Memuat...</td></tr>
 </tbody></table>
-<div class="ff-quick-note">Ringkasan seluruh data Offline yang tersedia. Sisa uang usaha = total pemasukan − total pengeluaran. Rincian lengkap tetap ada di bawah.</div>
+<div class="ff-quick-note">Perhitungan pergerakan kas pada periode terpilih: pemasukan tunai − pengeluaran tunai. Pembelian yang masih berstatus hutang dan pembayaran hutang tidak dihitung sebagai uang keluar pada hari pembayaran dicatat sebagai hutang. Saldo kas akhir memerlukan saldo awal. Data historis yang hanya memiliki periode bulanan tidak dapat dipecah menjadi harian/mingguan.</div>
 </div>
 <div class="ff-detail-wrap"><h2>📊 Rincian Dashboard</h2>
 <details open><summary>Rekap Bulanan</summary><div id="ffMonthlyDetail" class="ff-detail-empty">Memuat...</div></details>
@@ -403,13 +403,13 @@ function ffDtable(id,heads,rows){const el=document.getElementById(id);if(!rows.l
 function renderDashboardDetails(d){
  const online=document.body.classList.contains('dashboard-online'),months=new Map(),prods=new Map(),recent=[];
  if(!online){
-  const dayKey=v=>{if(!v)return '';const m=String(v).match(/^(20\\d{2}-\\d{2}-\\d{2})/);return m?m[1]:''};
+  const dayKey=v=>{if(!v)return '';const m=String(v).match(/^(20\d{2}-\d{2}-\d{2})/);return m?m[1]:''};
   const monthKey=v=>monthOf(v);
   const parseLocal=s=>{const a=String(s||'').split('-').map(Number);return a.length===3?new Date(a[0],a[1]-1,a[2]):null};
   const records=[
    ...d.offOld.map(x=>({kind:'income',date:'',month:monthKey(x.periode),value:Number(x.nominal??x.omzet??x.total??0)})),
    ...d.offNew.map(x=>({kind:'income',date:dayKey(x.tanggal||x.created_time),month:monthKey(x.tanggal||x.created_time),value:Number(x.omzet_produk??x.total??Number(x.qty||0)*Number(x.harga||0))})),
-   ...d.expenses.map(x=>({kind:'expense',date:dayKey(x.tanggal||x.created_time),month:monthKey(x.periode||x.tanggal||x.created_time),value:Number(x.nominal||0)}))
+   ...d.expenses.filter(x=>FFCore.isCashExpense(x)&&!FFCore.isOnlineExpense(x)).map(x=>({kind:'expense',date:dayKey(x.tanggal||x.created_time),month:monthKey(x.periode||x.tanggal||x.created_time),value:Number(x.nominal||0)}))
   ];
   const now=new Date(),todayKey=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
   const picker=document.getElementById('ffQuickPeriodDate');
