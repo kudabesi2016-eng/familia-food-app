@@ -324,7 +324,7 @@ grid-template-columns:1fr;
 <h1>🧮 Kalkulator HPP</h1>
 
 <div class="subtitle">
-HPP dihitung otomatis dari Resep + Bahan Baku + biaya produksi. AI Agent membantu membaca histori bahan dan melakukan analisis HPP dengan konfirmasi.
+Isi jumlah produksi produk ini. OH dibagi rata ke seluruh PCS yang diproduksi hari itu.
 </div>
 
 
@@ -360,13 +360,13 @@ Pilih Produk
 
 <div class="box">
 
-<label>Jumlah Hasil Produksi (PCS)</label>
+<label>Produksi Produk Ini (PCS)</label>
 
 <input
 type="number"
 id="jumlahProduksi"
 min="1"
-placeholder="Masukkan jumlah PCS hasil produksi, contoh: 3500 PCS"
+placeholder="Contoh: 100"
 >
 
 </div>
@@ -387,21 +387,21 @@ value="Rp0"
 
 
 <div class="box">
-<label>Total Overhead Harian Seluruh Produksi (Rp)</label>
+<label>1. Total OH Harian Semua Produk (Rp)</label>
 <input type="number" id="totalOhHarian" min="0" step="1" value="415000">
-<div style="font-size:12px;color:#68756e;margin-top:6px;">Dasar awal: gas Rp50.000 + listrik Rp15.000 + gaji Rp300.000 + lainnya Rp50.000 = Rp415.000 per hari. Bisa disesuaikan jika biaya harian berubah.</div>
+<div style="font-size:12px;color:#68756e;margin-top:6px;">Gas + listrik + gaji + biaya lainnya. Nilai awal Rp415.000; ubah jika biaya harian berubah.</div>
 </div>
 
 <div class="box">
-<label>Total Produksi Semua Produk Hari Itu (PCS)</label>
+<label>2. Total PCS Semua Produk Hari Itu</label>
 <input type="number" id="totalProduksiHarian" min="1" step="1" placeholder="Masukkan total PCS Naget + Cireng + Cibay + produk lain">
-<div style="font-size:12px;color:#68756e;margin-top:6px;">Jumlah gabungan seluruh produk pada hari produksi yang sama. Wajib diisi agar OH per PCS bisa dihitung.</div>
+<div style="font-size:12px;color:#68756e;margin-top:6px;">Jumlah Naget + Cireng + Cibay + produk lain pada hari yang sama.</div>
 </div>
 
 <div class="box">
-<label>Alokasi Overhead untuk Produk Ini (Rp)</label>
+<label>3. OH untuk Produk Ini (Rp)</label>
 <input type="number" id="biayaProduksi" min="0" step="0.01" readonly value="0">
-<div style="font-size:12px;color:#68756e;margin-top:6px;">Dihitung otomatis: OH harian ÷ total PCS seluruh produk × hasil PCS produk ini.</div>
+<div style="font-size:12px;color:#68756e;margin-top:6px;">Otomatis: OH harian ÷ total PCS × produksi produk ini.</div>
 </div>
 
 
@@ -498,7 +498,7 @@ Rp0
 
 <div class="result-row">
 
-<span>Biaya Produksi / Overhead</span>
+<span>Alokasi OH Produk Ini</span>
 
 <strong id="hasilProduksi">
 Rp0
