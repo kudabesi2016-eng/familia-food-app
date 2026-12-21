@@ -1519,6 +1519,42 @@ async function load(){
   [state.products,state.materials,state.recipes,state.hpps,state.expenses,state.expenseItems,state.legacy]=await Promise.all(
     ["produk","bahan_baku","resep","hpp","pengeluaran","pengeluaran_item","data_lama"].map(all)
   );
+
+  // Sinkronkan dropdown Kalkulator HPP dari hasil pembacaan produk AI Agent.
+  // Jalur ini menjadi cadangan jika pemuatan produk utama gagal.
+  const productSelect=$("produkSelect");
+  if(productSelect && Array.isArray(state.products)){
+    produkData=state.products.filter(p=>{
+      const status=String(p.status ?? p.statustext ?? "aktif").trim().toLowerCase();
+      return status==="" || status==="aktif";
+    });
+    productSelect.innerHTML='<option value="">Pilih Produk</option>';
+    if(getNagetBaseProduct()){
+      const opt=document.createElement("option");
+      opt.value="__NAGET__";
+      opt.textContent="Naget";
+      productSelect.appendChild(opt);
+    }
+    const seenProducts=new Set();
+    produkData.slice().sort((a,b)=>String(a.nama_produk||"").localeCompare(String(b.nama_produk||""),"id")).forEach(p=>{
+      const nama=String(p.nama_produk||"").trim();
+      const key=namaKunciProduk(nama);
+      if(!nama || key==="naget" || key.startsWith("naget ") || seenProducts.has(key))return;
+      seenProducts.add(key);
+      const opt=document.createElement("option");
+      opt.value=String(p.id);
+      opt.textContent=nama;
+      productSelect.appendChild(opt);
+    });
+    if(productSelect.options.length>1){
+      const statusEl=$("status");
+      if(statusEl){
+        statusEl.textContent="Daftar produk berhasil dimuat dari AI Agent ("+(productSelect.options.length-1)+" pilihan).";
+        statusEl.className="status success";
+      }
+    }
+  }
+
   state.averages=buildAvg();
   renderAvg();
   scan();
