@@ -981,10 +981,10 @@ function sinkronProduksiProduk(){
   const input=document.getElementById("jumlahProduksi");
   if(input)input.value=pcs>0?pcs:"";
   const total=document.getElementById("totalProduksiHarian");
-  if(total)total.value=totalPcsProduksiDia();
+  if(total)total.value=totalPcsProduzidosDia();
 }
 function atualizarTotalProducaoDia(){
-  const total=totalPcsProduksiDia();
+  const total=totalPcsProduzidosDia();
   const totalField=document.getElementById("totalProduksiHarian");
   if(totalField)totalField.value=total||"";
   const label=document.getElementById("totalPcsHarianLabel");
@@ -997,7 +997,7 @@ function atualizarTotalProducaoDia(){
 }
 function hitungBiayaProduksi(){
   const ohHarian=Math.max(0,Number(document.getElementById("totalOhHarian")?.value||0));
-  const totalPcsHarian=totalPcsProduksiDia();
+  const totalPcsHarian=totalPcsProduzidosDia();
   const pcsProdukIni=Math.max(0,Number(document.getElementById("jumlahProduksi")?.value||0));
   const valid=totalPcsHarian>0&&pcsProdukIni>0&&totalPcsHarian>=pcsProdukIni;
   const ohPerPcs=valid?ohHarian/totalPcsHarian:0;
@@ -1169,7 +1169,7 @@ function hitungSemua(){
   jumlahHasilProduksi = nilaiManual;
 
   const isi = getIsiProduk();
-  const totalPcsHarian = totalPcsProduksiDia();
+  const totalPcsHarian = totalPcsProduzidosDia();
   const biayaProduksi = hitungBiayaProduksi();
   const ohValid = totalPcsHarian > 0 && jumlahHasilProduksi > 0 && totalPcsHarian >= jumlahHasilProduksi;
   const biayaBahanBatch = totalBiayaBahan * jumlahHasilProduksi;
