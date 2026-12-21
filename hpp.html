@@ -334,11 +334,11 @@ HPP tetap per produk. Catat jumlah produksi harian Naget dan empat varian kelomp
 <input type="hidden" id="totalProduksiHarian" value="0">
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;">
 <div><label>Tanggal Produksi</label><input type="date" id="tanggalProduksiHarian"></div>
-<div><label>Naget (PCS)</label><input type="number" id="pcsNagetHarian" min="0" step="1" placeholder="0"></div>
-<div><label>Cireng Isi (PCS)</label><input type="number" id="pcsCirengIsiHarian" min="0" step="1" placeholder="0"></div>
-<div><label>Cireng Biasa (PCS)</label><input type="number" id="pcsCirengBiasaHarian" min="0" step="1" placeholder="0"></div>
-<div><label>Cireng Crispy (PCS)</label><input type="number" id="pcsCirengCrispyHarian" min="0" step="1" placeholder="0"></div>
-<div><label>Cibay (PCS)</label><input type="number" id="pcsCibayHarian" min="0" step="1" placeholder="0"></div>
+<div><label for="pcsNagetHarian">Naget (PCS)</label><input type="number" id="pcsNagetHarian" min="0" step="1" value="0" inputmode="numeric" autocomplete="off"></div>
+<div><label for="pcsCirengIsiHarian">Cireng Isi (PCS)</label><input type="number" id="pcsCirengIsiHarian" min="0" step="1" value="0" inputmode="numeric" autocomplete="off"></div>
+<div><label for="pcsCirengBiasaHarian">Cireng Biasa (PCS)</label><input type="number" id="pcsCirengBiasaHarian" min="0" step="1" value="0" inputmode="numeric" autocomplete="off"></div>
+<div><label for="pcsCirengCrispyHarian">Cireng Crispy (PCS)</label><input type="number" id="pcsCirengCrispyHarian" min="0" step="1" value="0" inputmode="numeric" autocomplete="off"></div>
+<div><label for="pcsCibayHarian">Cibay (PCS)</label><input type="number" id="pcsCibayHarian" min="0" step="1" value="0" inputmode="numeric" autocomplete="off"></div>
 </div>
 <div style="margin-top:12px;padding:12px;background:#eff8f2;border-radius:8px;">
 <strong>Total produksi harian: <span id="totalPcsHarianLabel">0 PCS</span></strong><br>
@@ -1210,7 +1210,21 @@ document.getElementById("totalOhHarian").addEventListener("input", function(){
   atualizarTotalProducaoDia();
 });
 document.getElementById("tanggalProduksiHarian").addEventListener("change", carregarProducaoDia);
-CAMPOS_PRODUCAO_DIA.forEach(id=>document.getElementById(id).addEventListener("input",guardarProducaoDia));
+CAMPOS_PRODUCAO_DIA.forEach(id=>{
+  const field=document.getElementById(id);
+  if(!field)return;
+  field.disabled=false;
+  field.readOnly=false;
+  field.addEventListener("input",()=>{
+    const value=field.value;
+    if(value!=="" && Number(value)<0)field.value="0";
+    guardarProducaoDia();
+  });
+  field.addEventListener("change",guardarProducaoDia);
+  field.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){e.preventDefault();field.blur();}
+  });
+});
 
 document.getElementById("isiBungkusSelect").addEventListener("change", function(){
   if(!isNagetSelection()) return;
