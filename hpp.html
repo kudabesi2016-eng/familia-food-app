@@ -720,7 +720,7 @@ async function loadProduk(){
 
     const rows = Array.isArray(data) ? data : [];
     produkData = rows.filter(function(p){
-      const status = String(p.status ?? p.statustext ?? "aktif").trim().toLowerCase();
+      const status = String(p.statustext || p.status || "aktif").trim().toLowerCase();
       return status === "" || status === "aktif";
     });
 
