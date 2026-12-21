@@ -107,6 +107,11 @@ assert(!/\.from\(["']resep["']\)\s*\.delete\(/.test(resep),'Resep must not hard-
 const operational=await read('operasional.html');
 const hppArchive=await read('hpp.html');
 assert(hppArchive.includes('.eq("status","Aktif")'),'HPP must ignore archived recipe rows');
+assert(hppArchive.includes('ff_produksi_harian'),'HPP must load daily production from the shared database table');
+assert(hppArchive.includes('.upsert(row,{onConflict:"owner_id,tanggal"})'),'HPP daily production must upsert one record per owner and date');
+assert(hppArchive.includes('.eq("owner_id",owner_id).eq("tanggal",tanggal)'),'HPP daily production reads must be scoped to the signed-in owner and selected date');
+assert(hppArchive.includes('productionSaveStatus'),'HPP must show database save/load status to the operator');
+assert(hppArchive.includes('Data lokal lama berhasil dipindahkan ke database'),'HPP must preserve and migrate existing browser-local production records');
 assert(hppArchive.includes('statustext || p.status || "aktif"'),'HPP must ignore archived products');
 const debt=await read('hutang-piutang.html');
 assert(!debt.includes('await reconcileDebtFromExpenses();'),'Hutang page must not write/reconcile automatically on load');
