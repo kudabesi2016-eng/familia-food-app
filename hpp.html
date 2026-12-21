@@ -343,7 +343,7 @@ HPP tetap per produk. Catat jumlah produksi harian Naget dan empat varian kelomp
 <div style="margin-top:12px;padding:12px;background:#eff8f2;border-radius:8px;">
 <strong>Total produksi harian: <span id="totalPcsHarianLabel">0 PCS</span></strong><br>
 <strong>OH per PCS: <span id="ohPerPcsHarianLabel">Belum dihitung</span></strong>
-<div style="font-size:12px;color:#68756e;margin-top:5px;">Data tersimpan di browser pada perangkat ini berdasarkan tanggal produksi. Masukkan jumlah aktual, bukan jumlah penjualan.</div>
+<div style="font-size:12px;color:#68756e;margin-top:5px;">Jumlah produksi disimpan otomatis ke database Familia Food berdasarkan tanggal. Masukkan jumlah aktual produksi, bukan jumlah penjualan.</div><div id="productionSaveStatus" role="status" aria-live="polite" style="font-size:12px;margin-top:6px;">Menyiapkan penyimpanan database…</div>
 </div>
 </div>
 
@@ -944,43 +944,151 @@ return harga * jumlah;
 ========================= */
 
 const CAMPOS_PRODUCAO_DIA = ["pcsNagetHarian","pcsCirengIsiHarian","pcsCirengBiasaHarian","pcsCirengCrispyHarian","pcsCibayHarian"];
+const KOLOM_PRODUKSI_DIA = {
+  pcsNagetHarian:"pcs_naget",
+  pcsCirengIsiHarian:"pcs_cireng_isi",
+  pcsCirengBiasaHarian:"pcs_cireng_biasa",
+  pcsCirengCrispyHarian:"pcs_cireng_crispy",
+  pcsCibayHarian:"pcs_cibay"
+};
+let produksiUserId=null;
+let produksiSaveTimer=null;
+let produksiPending=null;
+let produksiLoadSequence=0;
 
-function chaveProducaoDia(){
-  return "familia_hpp_producao_" + (document.getElementById("tanggalProduksiHarian")?.value || "sem-data");
+function tanggalProducaoDia(){
+  return document.getElementById("tanggalProduksiHarian")?.value || "";
 }
-function lerProducaoDia(){
+function chaveProducaoDia(tanggal=tanggalProducaoDia()){
+  return "familia_hpp_producao_" + (tanggal || "sem-data");
+}
+function lerProducaoDia(tanggal=tanggalProducaoDia()){
   try{
-    const raw=window.localStorage.getItem(chaveProducaoDia());
+    const raw=window.localStorage.getItem(chaveProducaoDia(tanggal));
     return raw ? (JSON.parse(raw) || {}) : {};
   }catch(e){
-    console.warn("Penyimpanan produksi lokal tidak tersedia:",e);
+    console.warn("Cadangan produksi lokal tidak tersedia:",e);
     return {};
   }
 }
-function guardarProducaoDia(){
-  // Hitung dari nilai input terlebih dahulu agar kalkulator tetap bekerja
-  // walaupun browser menolak akses localStorage.
+function dadosProducaoDiaDaTela(){
   const dados={};
   CAMPOS_PRODUCAO_DIA.forEach(id=>{
     const field=document.getElementById(id);
     const value=field ? Number(field.value||0) : 0;
-    dados[id]=Number.isFinite(value) ? Math.max(0,value) : 0;
+    dados[id]=Number.isFinite(value) ? Math.max(0,Math.floor(value)) : 0;
   });
-  atualizarTotalProducaoDia();
-  try{
-    window.localStorage.setItem(chaveProducaoDia(),JSON.stringify(dados));
-  }catch(e){
-    console.warn("Jumlah produksi dihitung, tetapi browser tidak mengizinkan penyimpanan lokal:",e);
-    tampilkanStatus("Jumlah produksi sudah dihitung pada halaman ini, tetapi browser menolak penyimpanan otomatis. Periksa izin penyimpanan situs.", "error");
-  }
+  return dados;
 }
-function carregarProducaoDia(){
-  const data=lerProducaoDia();
+function isiProducaoDiaKeLayar(data={}){
   CAMPOS_PRODUCAO_DIA.forEach(id=>{
     const field=document.getElementById(id);
-    if(field)field.value=Number(data[id]||0);
+    if(field)field.value=Math.max(0,Math.floor(Number(data[id]||0)));
   });
   atualizarTotalProducaoDia();
+}
+function statusSimpanProduksi(text, error=false){
+  const el=document.getElementById("productionSaveStatus");
+  if(el){
+    el.textContent=text;
+    el.style.color=error?"#b42318":"#39714f";
+  }
+}
+async function userProduksiId(){
+  if(produksiUserId)return produksiUserId;
+  const {data,error}=await supabaseClient.auth.getUser();
+  if(error)throw error;
+  if(!data?.user?.id)throw new Error("Sesi login tidak ditemukan. Login ulang untuk menyimpan produksi.");
+  produksiUserId=data.user.id;
+  return produksiUserId;
+}
+async function simpanPendingProducaoDia(){
+  if(produksiSaveTimer){clearTimeout(produksiSaveTimer);produksiSaveTimer=null;}
+  const pending=produksiPending;
+  if(!pending)return true;
+  produksiPending=null;
+  statusSimpanProduksi("Menyimpan ke database…");
+  try{
+    const owner_id=await userProduksiId();
+    const row={
+      owner_id,
+      tanggal:pending.tanggal,
+      pcs_naget:pending.dados.pcsNagetHarian,
+      pcs_cireng_isi:pending.dados.pcsCirengIsiHarian,
+      pcs_cireng_biasa:pending.dados.pcsCirengBiasaHarian,
+      pcs_cireng_crispy:pending.dados.pcsCirengCrispyHarian,
+      pcs_cibay:pending.dados.pcsCibayHarian,
+      updated_at:new Date().toISOString()
+    };
+    const {error}=await supabaseClient.from("ff_produksi_harian")
+      .upsert(row,{onConflict:"owner_id,tanggal"});
+    if(error)throw error;
+    statusSimpanProduksi("Tersimpan di database • "+pending.tanggal);
+    return true;
+  }catch(e){
+    console.error("Gagal menyimpan produksi harian:",e);
+    statusSimpanProduksi("GAGAL tersimpan ke database: "+(e.message||"Periksa koneksi/login"),true);
+    return false;
+  }
+}
+function guardarProducaoDia(){
+  const tanggal=tanggalProducaoDia();
+  if(!tanggal)return;
+  const dados=dadosProducaoDiaDaTela();
+  atualizarTotalProducaoDia();
+  try{
+    window.localStorage.setItem(chaveProducaoDia(tanggal),JSON.stringify(dados));
+  }catch(e){
+    console.warn("Cadangan lokal produksi tidak tersedia:",e);
+  }
+  produksiPending={tanggal,dados};
+  statusSimpanProduksi("Perubahan belum tersimpan…");
+  if(produksiSaveTimer)clearTimeout(produksiSaveTimer);
+  produksiSaveTimer=setTimeout(()=>{simpanPendingProducaoDia();},650);
+}
+async function carregarProducaoDia(){
+  const tanggal=tanggalProducaoDia();
+  if(!tanggal)return;
+  await simpanPendingProducaoDia();
+  const sequence=++produksiLoadSequence;
+  statusSimpanProduksi("Memuat produksi dari database…");
+  try{
+    const owner_id=await userProduksiId();
+    const {data,error}=await supabaseClient.from("ff_produksi_harian")
+      .select("tanggal,pcs_naget,pcs_cireng_isi,pcs_cireng_biasa,pcs_cireng_crispy,pcs_cibay")
+      .eq("owner_id",owner_id).eq("tanggal",tanggal).maybeSingle();
+    if(error)throw error;
+    if(sequence!==produksiLoadSequence || tanggal!==tanggalProducaoDia())return;
+    if(data){
+      const mapped={
+        pcsNagetHarian:data.pcs_naget,
+        pcsCirengIsiHarian:data.pcs_cireng_isi,
+        pcsCirengBiasaHarian:data.pcs_cireng_biasa,
+        pcsCirengCrispyHarian:data.pcs_cireng_crispy,
+        pcsCibayHarian:data.pcs_cibay
+      };
+      isiProducaoDiaKeLayar(mapped);
+      try{window.localStorage.setItem(chaveProducaoDia(tanggal),JSON.stringify(mapped));}catch(e){}
+      statusSimpanProduksi("Data produksi dimuat dari database • "+tanggal);
+    }else{
+      const legacy=lerProducaoDia(tanggal);
+      isiProducaoDiaKeLayar(legacy);
+      const adaDataLokal=CAMPOS_PRODUCAO_DIA.some(id=>Number(legacy[id]||0)>0);
+      if(adaDataLokal){
+        produksiPending={tanggal,dados:legacy};
+        await simpanPendingProducaoDia();
+        statusSimpanProduksi("Data lokal lama berhasil dipindahkan ke database • "+tanggal);
+      }else{
+        statusSimpanProduksi("Belum ada catatan produksi untuk tanggal ini.");
+      }
+    }
+  }catch(e){
+    console.error("Gagal memuat produksi harian:",e);
+    if(sequence!==produksiLoadSequence)return;
+    const local=lerProducaoDia(tanggal);
+    isiProducaoDiaKeLayar(local);
+    statusSimpanProduksi("Database tidak dapat dibaca: "+(e.message||"Periksa koneksi/login")+". Data lokal ditampilkan sebagai cadangan.",true);
+  }
 }
 function totalPcsProduzidosDia(){
   return CAMPOS_PRODUCAO_DIA.reduce((s,id)=>s+Math.max(0,Number(document.getElementById(id)?.value||0)),0);
@@ -1229,7 +1337,7 @@ function hitungSemua(){
 document.getElementById("totalOhHarian").addEventListener("input", function(){
   atualizarTotalProducaoDia();
 });
-document.getElementById("tanggalProduksiHarian").addEventListener("change", carregarProducaoDia);
+document.getElementById("tanggalProduksiHarian").addEventListener("change", ()=>{carregarProducaoDia();});
 CAMPOS_PRODUCAO_DIA.forEach(id=>{
   const field=document.getElementById(id);
   if(!field)return;
