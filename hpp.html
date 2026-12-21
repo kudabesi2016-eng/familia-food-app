@@ -1186,17 +1186,18 @@ function hitungSemua(){
   const untungOffline = hargaOffline > 0 ? hargaOffline - hppOfflinePack : 0;
   const untungOnline = hargaOnline > 0 ? hargaOnline - hppOnlinePack : 0;
 
-  document.getElementById("hasilProduksi").textContent = rupiah(biayaProduksi);
-  document.getElementById("hasilModal").textContent = rupiah(totalModal);
-  document.getElementById("hasilHpp").textContent = rupiah(hppOfflinePcs);
+  const hppSiapDihitung = ohValid && isi > 0;
+  document.getElementById("hasilProduksi").textContent = hppSiapDihitung ? rupiah(biayaProduksi) : "Belum lengkap";
+  document.getElementById("hasilModal").textContent = hppSiapDihitung ? rupiah(totalModal) : "Belum lengkap";
+  document.getElementById("hasilHpp").textContent = hppSiapDihitung ? rupiah(hppOfflinePcs) : "Belum lengkap";
   document.getElementById("hasilIsi").textContent = isi + " pcs";
-  document.getElementById("hasilHppBungkus").textContent = rupiah(hppOfflinePack);
-  document.getElementById("hasilHppOnlinePcs").textContent = rupiah(hppOnlinePack/isi);
-  document.getElementById("hasilHppBungkusOnline").textContent = rupiah(hppOnlinePack);
-  document.getElementById("hasilUntungOffline").textContent = hargaOffline > 0 ? rupiah(untungOffline) : "Belum diisi";
-  document.getElementById("hasilUntungOnline").textContent = hargaOnline > 0 ? rupiah(untungOnline) : "Belum diisi";
+  document.getElementById("hasilHppBungkus").textContent = hppSiapDihitung ? rupiah(hppOfflinePack) : "Belum lengkap";
+  document.getElementById("hasilHppOnlinePcs").textContent = hppSiapDihitung ? rupiah(hppOnlinePack/isi) : "Belum lengkap";
+  document.getElementById("hasilHppBungkusOnline").textContent = hppSiapDihitung ? rupiah(hppOnlinePack) : "Belum lengkap";
+  document.getElementById("hasilUntungOffline").textContent = hppSiapDihitung && hargaOffline > 0 ? rupiah(untungOffline) : "Belum lengkap";
+  document.getElementById("hasilUntungOnline").textContent = hppSiapDihitung && hargaOnline > 0 ? rupiah(untungOnline) : "Belum lengkap";
 
-  document.getElementById("btnSimpan").disabled = hppOfflinePack <= 0 || jumlahHasilProduksi <= 0 || !ohValid;
+  document.getElementById("btnSimpan").disabled = !hppSiapDihitung || hppOfflinePack <= 0;
 }
 
 
