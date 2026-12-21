@@ -949,17 +949,37 @@ function chaveProducaoDia(){
   return "familia_hpp_producao_" + (document.getElementById("tanggalProduksiHarian")?.value || "sem-data");
 }
 function lerProducaoDia(){
-  try{return JSON.parse(localStorage.getItem(chaveProducaoDia()) || "{}");}catch(e){return {};}
+  try{
+    const raw=window.localStorage.getItem(chaveProducaoDia());
+    return raw ? (JSON.parse(raw) || {}) : {};
+  }catch(e){
+    console.warn("Penyimpanan produksi lokal tidak tersedia:",e);
+    return {};
+  }
 }
 function guardarProducaoDia(){
+  // Hitung dari nilai input terlebih dahulu agar kalkulator tetap bekerja
+  // walaupun browser menolak akses localStorage.
   const dados={};
-  CAMPOS_PRODUCAO_DIA.forEach(id=>dados[id]=Math.max(0,Number(document.getElementById(id).value||0)));
-  localStorage.setItem(chaveProducaoDia(),JSON.stringify(dados));
+  CAMPOS_PRODUCAO_DIA.forEach(id=>{
+    const field=document.getElementById(id);
+    const value=field ? Number(field.value||0) : 0;
+    dados[id]=Number.isFinite(value) ? Math.max(0,value) : 0;
+  });
   atualizarTotalProducaoDia();
+  try{
+    window.localStorage.setItem(chaveProducaoDia(),JSON.stringify(dados));
+  }catch(e){
+    console.warn("Jumlah produksi dihitung, tetapi browser tidak mengizinkan penyimpanan lokal:",e);
+    tampilkanStatus("Jumlah produksi sudah dihitung pada halaman ini, tetapi browser menolak penyimpanan otomatis. Periksa izin penyimpanan situs.", "error");
+  }
 }
 function carregarProducaoDia(){
-  const dados=lerProducaoDia();
-  CAMPOS_PRODUCAO_DIA.forEach(id=>document.getElementById(id).value=dados[id]||"");
+  const data=lerProducaoDia();
+  CAMPOS_PRODUCAO_DIA.forEach(id=>{
+    const field=document.getElementById(id);
+    if(field)field.value=Number(data[id]||0);
+  });
   atualizarTotalProducaoDia();
 }
 function totalPcsProduzidosDia(){
