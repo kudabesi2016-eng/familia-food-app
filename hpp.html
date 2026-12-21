@@ -700,43 +700,67 @@ function isiPerBungkus() {
 ========================= */
 
 async function loadProduk(){
-  const { data, error } = await supabaseClient
-    .from("produk")
-    .select("*")
-    .order("nama_produk");
-
-  if(error){
-    console.error(error);
-    tampilkanStatus("Gagal mengambil data produk: " + error.message, "error");
+  const select = document.getElementById("produkSelect");
+  if(!select){
+    console.error("Elemen produkSelect tidak ditemukan.");
     return;
   }
 
-  produkData = (data || []).filter(function(p){
-    return String(p.statustext || p.status || "aktif").toLowerCase() === "aktif";
-  });
-  const select = document.getElementById("produkSelect");
-  select.innerHTML = '<option value="">Pilih Produk</option>';
+  select.innerHTML = '<option value="">Memuat produk...</option>';
 
-  // Naget memakai SATU resep dasar. Varian isi dipilih lewat dropdown Isi per Bungkus.
-  if(getNagetBaseProduct()){
-    const optNaget = document.createElement("option");
-    optNaget.value = "__NAGET__";
-    optNaget.textContent = "Naget";
-    select.appendChild(optNaget);
+  try{
+    // Gunakan pola range seperti pembacaan data modul AI agar daftar produk
+    // tidak bergantung pada sorting kolom saat proses pemuatan.
+    let { data, error } = await supabaseClient
+      .from("produk")
+      .select("*")
+      .range(0, 999);
+
+    if(error) throw error;
+
+    const rows = Array.isArray(data) ? data : [];
+    produkData = rows.filter(function(p){
+      const status = String(p.status ?? p.statustext ?? "aktif").trim().toLowerCase();
+      return status === "" || status === "aktif";
+    });
+
+    select.innerHTML = '<option value="">Pilih Produk</option>';
+
+    // Naget tetap memakai satu resep dasar; ukuran bungkus dipilih terpisah.
+    if(getNagetBaseProduct()){
+      const optNaget = document.createElement("option");
+      optNaget.value = "__NAGET__";
+      optNaget.textContent = "Naget";
+      select.appendChild(optNaget);
+    }
+
+    const seen = new Set();
+    produkData
+      .slice()
+      .sort((a,b)=>String(a.nama_produk||"").localeCompare(String(b.nama_produk||""),"id"))
+      .forEach(function(produk){
+        const nama = String(produk.nama_produk || "").trim();
+        const key = namaKunciProduk(nama);
+        if(!nama || key.startsWith("naget ") || key === "naget" || seen.has(key)) return;
+        seen.add(key);
+        const option = document.createElement("option");
+        option.value = String(produk.id);
+        option.textContent = nama;
+        select.appendChild(option);
+      });
+
+    if(select.options.length <= 1){
+      select.innerHTML = '<option value="">Produk aktif belum terbaca</option>';
+      tampilkanStatus("Data produk berhasil diminta, tetapi tidak ada produk aktif yang diterima. Muat ulang halaman setelah memeriksa koneksi.", "error");
+      return;
+    }
+
+    tampilkanStatus("Daftar produk berhasil dimuat (" + (select.options.length - 1) + " pilihan).", "success");
+  }catch(error){
+    console.error("Gagal memuat produk Kalkulator HPP:", error);
+    select.innerHTML = '<option value="">Gagal memuat produk</option>';
+    tampilkanStatus("Gagal mengambil data produk: " + (error?.message || String(error)), "error");
   }
-
-  const seen = new Set();
-  produkData.forEach(function(produk){
-    const nama = String(produk.nama_produk || "").trim();
-    const key = namaKunciProduk(nama);
-    if(!nama || key.startsWith("naget ") || key === "naget") return;
-    if(seen.has(key)) return;
-    seen.add(key);
-    const option = document.createElement("option");
-    option.value = String(produk.id);
-    option.textContent = nama;
-    select.appendChild(option);
-  });
 }
 
 
