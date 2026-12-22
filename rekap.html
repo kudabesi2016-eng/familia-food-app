@@ -451,7 +451,7 @@ td{
   #monthlyTable.offline-mode #monthly td:nth-child(8)::before{content:"Hasil Usaha";font-size:10px;color:#7a8781}
   #monthlyTable.online-mode #monthly td:nth-child(2)::before{content:"Pemasukan";font-size:10px;color:#7a8781}
   #monthlyTable.online-mode #monthly td:nth-child(3)::before{content:"Potongan Online Shop";font-size:10px;color:#7a8781}
-  #monthlyTable.online-mode #monthly td:nth-child(4)::before{content:"Uang Bersih";font-size:10px;color:#7a8781}
+  #monthlyTable.online-mode #monthly td:nth-child(4)::before{content:"Uang Marketplace";font-size:10px;color:#7a8781}
   #monthlyTable.online-mode #monthly td:nth-child(5)::before{content:"Modal / HPP";font-size:10px;color:#7a8781}
   #monthlyTable.online-mode #monthly td:nth-child(9){display:flex;grid-column:1/-1}
   #monthlyTable.online-mode #monthly td:nth-child(9)::before{content:"Profit";font-size:10px;color:#7a8781}
@@ -590,6 +590,17 @@ td{
   </div>
 
 
+  <!-- RINCIAN LABA DAN UANG BERSIH SETELAH BEBAN -->
+  <div class="card" id="onlineNetDetailCard">
+    <h3 style="margin-top:0">Rincian Hasil Online</h3>
+    <div class="tablewrap">
+      <table style="min-width:600px">
+        <thead><tr><th>Laba Kotor</th><th>Beban di luar HPP</th><th>Uang Bersih</th></tr></thead>
+        <tbody><tr><td id="onlineGrossProfit">—</td><td id="onlineOutsideHpp">—</td><td><b id="onlineFinalNet">—</b></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
   <!-- KETERANGAN -->
   <div class="card">
 
@@ -622,9 +633,9 @@ td{
 
           <tr>
             <th>Bulan</th>
-            <th>Pemasukan</th>
+            <th id="monthlyRevenueHead">Omzet</th>
             <th id="monthlyOutHead">Potongan Online Shop</th>
-            <th id="monthlyNetHead">Uang Bersih yang Diterima</th>
+            <th id="monthlyNetHead">Uang Marketplace</th>
             <th>Modal / HPP</th>
             <th id="monthlyGrossHead" style="display:none">Laba Kotor</th>
             <th id="monthlyOutsideHead" style="display:none">Beban di luar HPP</th>
