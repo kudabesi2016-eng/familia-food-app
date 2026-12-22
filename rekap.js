@@ -112,11 +112,10 @@ const esc = FF.esc;
 // Keluarkan satu rekap Januari yang belum terverifikasi dari seluruh hitungan/tampilan Rekap Online.
 // Baris database tetap disimpan; pengecualian ini hanya berlaku saat data dibaca oleh halaman Rekap.
 function isExcludedUnverifiedJanOnlineSummary(row){
-  return String(row?.id||'')==='3' &&
-    String(row?.channel||'')==='Online' &&
-    String(row?.source||'')==='online_standard_finance' &&
-    String(row?.tanggal||'').slice(0,7)==='2026-01' &&
-    Math.round(Number(row?.omzet_produk||0))===11224521;
+  // Rekap Januari 2026 sudah diverifikasi menggunakan laporan resmi TikTok Shop.
+  // Baris ringkasan resmi harus dipakai sebagai sumber keuangan; detail Seller Center
+  // tetap dipakai untuk jumlah produk dan HPP, bukan dijumlahkan lagi sebagai omzet.
+  return false;
 }
 
 let sales = [];
@@ -329,12 +328,11 @@ function onlineFinance(m){
   const newRev=hasImportedFinance?importedRev:(newCash.length?cashNet:manualRev);
   const newFee=hasImportedFinance?importedFee:(manualNew.length?manualFee:0);
   const newNet=hasImportedFinance?importedNet:(newCash.length?cashNet:manualNet);
-  const onlineExpenseRows=(expenses||[]).filter(x=>String(x.periode||'').trim()===m && isCashExpense(x) && isOnlineExpense(x));
-  const onlineExpense=onlineExpenseRows.reduce((a,x)=>a+Math.round(Number(x.nominal||0)),0);
-
+  // Retur sudah tercermin pada Total Pendapatan laporan resmi TikTok Shop.
+  // Jangan kurangi lagi catatan retur aplikasi dari uang bersih, agar tidak dihitung dua kali.
   const totalRev=histRev+newRev;
   const totalFee=histFee+newFee;
-  const totalNet=histNet+newNet-onlineExpense;
+  const totalNet=histNet+newNet;
   return [totalRev,totalFee,totalNet,0,0];
 }
 
