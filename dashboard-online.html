@@ -402,14 +402,9 @@ function renderDashboardDetails(d){
   d.offNew.forEach(x=>{const m=month(x.tanggal||x.created_time),q=Number(x.qty||0),v=Number(x.omzet_produk??x.total??q*Number(x.harga||0)),h=x.modal_hpp??x.hpp??null,g=mget(m);g.rows++;g.qty+=q;g.rev+=v;g.net+=v;if(h==null)g.hppKnown=false;else g.hpp+=Number(h);addp(x.product_name||d.pname(x.produk_id),'Transaksi Baru',q,v,h==null?null:Number(h));addr(m,'Offline Baru',x.product_name||d.pname(x.produk_id),q,v)});
   d.expenses.forEach(x=>{const g=mget(month(x.periode||x.tanggal)),v=Number(x.nominal||0);g.expense+=v;if(String(x.kategori||'').trim().toLowerCase()==='bahan baku')g.expenseInHpp+=v});
  }else{
-  d.finance.forEach(x=>{
-   const m=month(x.tanggal);
-   // Rekap agregat Januari 2026 Rp11.124.521 tidak terverifikasi; jangan ikut hitungan.
-   if(m==='2026-01'&&String(x.source||'')==='online_standard_finance'&&Number(x.id)===3&&Number(x.omzet_produk||0)===11124521) return;
-   const v=Number(x.omzet_produk||0),n=Number(x.uang_bersih||0),g=mget(m);g.rows++;g.rev+=v;g.net+=n;g.fee+=Number(x.biaya_platform??(v-n));addr(m,'Historis Online',x.product_name||'Pencairan marketplace',x.qty,n);
-  });
+  d.finance.forEach(x=>{const m=month(x.tanggal),v=Number(x.omzet_produk||0),n=Number(x.uang_bersih||0),g=mget(m);g.rows++;g.rev+=v;g.net+=n;g.fee+=Number(x.biaya_platform??(v-n));addr(m,'Historis Online',x.product_name||'Pencairan marketplace',x.qty,n)});
   d.imported.forEach(x=>{const m=month(x.tanggal||x.paid_time||x.created_time),v=Number(x.order_amount??x.omzet_produk??x.total??0),n=Number(x.uang_bersih||0),g=mget(m);g.rows++;g.rev+=v;g.net+=n;g.fee+=Number(x.biaya_platform??Math.max(0,v-n));addr(m,x.purchase_channel||x.order_channel||x.source||'Online Baru',x.product_name||'Pencairan marketplace',x.qty,n)});
-  d.histProducts.forEach(x=>{const m=month(x.tanggal||x.paid_time||x.created_time),q=Number(x.qty||0),v=Number(x.omzet_produk||0),h=x.modal_hpp??x.hpp??null,g=mget(m);g.rows++;g.qty+=q;g.rev+=v;if(h==null)g.hppKnown=false;else g.hpp+=Number(h);addp(x.product_name,'Historis marketplace',q,v,h==null?null:Number(h),h==null?'HPP per produk belum tersimpan pada baris historis':'');addr(m,'TikTok/Shopee historis',x.product_name,q,v)});
+  d.histProducts.forEach(x=>{const m=month(x.tanggal||x.paid_time||x.created_time),q=Number(x.qty||0),v=Number(x.omzet_produk||0),h=x.modal_hpp??x.hpp??null,g=mget(m);g.rows++;g.qty+=q;if(h==null)g.hppKnown=false;else g.hpp+=Number(h);addp(x.product_name,'Historis marketplace',q,v,h==null?null:Number(h),h==null?'HPP per produk belum tersimpan pada baris historis':'');addr(m,'TikTok/Shopee historis',x.product_name,q,v)});
   d.newProducts.forEach(x=>{const m=month(x.tanggal||x.paid_time||x.created_time),q=Number(x.qty||0),v=Number(x.omzet_produk??x.order_amount??x.total??0),h=x.modal_hpp??x.hpp??null,g=mget(m);g.rows++;g.qty+=q;g.rev+=v;g.net+=Number(x.uang_bersih??v);if(h==null)g.hppKnown=false;else g.hpp+=Number(h);addp(x.product_name,x.purchase_channel||x.order_channel||'Transaksi Online Baru',q,v,h==null?null:Number(h));addr(m,x.purchase_channel||x.order_channel||x.source||'Online Baru',x.product_name,q,v)});
   d.expenses.forEach(x=>{const g=mget(month(x.periode||x.tanggal));g.expense+=Number(x.nominal||0)});
  }
@@ -418,11 +413,10 @@ function renderDashboardDetails(d){
  if(online){
   const mr=monthlyEntries.map(([m,g])=>{
    const hpp=g.hppKnown?g.hpp:null;
-   const janUnverified=m==='2026-01';
-   const gross=hpp===null||janUnverified?null:g.net-hpp;
+   const gross=hpp===null?null:g.net-hpp;
    const outside=Number(g.expense||0);
    const finalNet=gross===null?null:gross-outside;
-   return [ffDmonth(m),ffDmoney(g.rev),janUnverified?'—':ffDmoney(g.fee),janUnverified?'—':ffDmoney(g.net),
+   return [ffDmonth(m),ffDmoney(g.rev),ffDmoney(g.fee),ffDmoney(g.net),
      hpp===null?'—':ffDmoney(hpp),
      gross===null?'—':ffDresult(gross),
      ffDmoney(outside),
