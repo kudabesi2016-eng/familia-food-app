@@ -51,7 +51,6 @@ body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#333}
 </style>
 <link rel="stylesheet" href="android-shell.css">
 <link rel="stylesheet" href="simple-ui.css?v=20261219">
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="simple-ui.js?v=20261219" defer></script>
 <style>
 /* Dashboard terpisah: hanya mengatur tampilan, tidak mengubah data/rumus. */
@@ -848,42 +847,6 @@ refreshBtn.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.
 loadDashboard();
 </script>
 <script src="android-shell.js" defer></script>
-<script>
-async function ffLoadTikTokJanWorkbook(file){
- const status=document.getElementById('ffTikTokImportStatus'), out=document.getElementById('ffTikTokOrderTable');
- try{
-  if(!window.XLSX){status.textContent='Library pembaca Excel belum tersedia. Periksa koneksi internet lalu muat ulang.';return;}
-  const buf=await file.arrayBuffer(), wb=XLSX.read(buf,{type:'array',cellDates:false});
-  const ws=wb.Sheets['Detail pesanan']; if(!ws)throw new Error('Sheet Detail pesanan tidak ditemukan.');
-  const rows=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false});
-  const norm=s=>String(s??'').trim();
-  const money=v=>{const n=Number(String(v??'0').replace(/[^0-9.-]/g,''));return Number.isFinite(n)?n:0};
-  const appRows=(window.__FF_DASHBOARD_STATE?.sales||[]).filter(x=>String(x.channel)==='Online'&&String(x.source)==='seller_center'&&String(x.tanggal||'').slice(0,7)==='2026-01');
-  const byId=new Map();
-  appRows.forEach(x=>{const id=norm(x.order_id);if(!id)return;if(!byId.has(id))byId.set(id,[]);byId.get(id).push(x)});
-  const grouped=new Map();
-  rows.filter(x=>norm(x['Jenis transaksi'])==='Pesanan').forEach(x=>{
-   const id=norm(x['ID Pesanan/Penyesuaian']);if(!id)return;
-   if(!grouped.has(id))grouped.set(id,{id,date:x['Waktu pemesanan'],paid:x['Waktu pembayaran pesanan'],income:0,fee:0,settlement:0,items:0});
-   const g=grouped.get(id);g.income+=money(x['Total Pendapatan']);g.fee+=money(x['Total Biaya']);g.settlement+=money(x['Jumlah penyelesaian pembayaran']);g.items++;
-  });
-  const all=[...grouped.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  const matched=all.filter(g=>byId.has(g.id)).length;
-  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const rp=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
-  const body=all.map(g=>{
-   const a=byId.get(g.id)||[],qty=a.reduce((s,x)=>s+money(x.qty),0),rev=a.reduce((s,x)=>s+money(x.omzet_produk),0);
-   const hKnown=a.length>0&&a.every(x=>x.modal_hpp!=null&&money(x.modal_hpp)>0);
-   const hpp=hKnown?a.reduce((s,x)=>s+money(x.modal_hpp),0):null;
-   const profit=hpp==null?null:g.settlement-hpp;
-   const status=!a.length?'Belum cocok':!hKnown?'Cocok ID • HPP belum lengkap':'Cocok';
-   return '<tr><td>'+esc(g.id)+'</td><td>'+esc(g.date)+'</td><td>'+esc(g.paid)+'</td><td>'+rp(g.income)+'</td><td>'+rp(g.fee)+'</td><td>'+rp(g.settlement)+'</td><td>'+ (a.length?qty.toLocaleString('id-ID')+' bungkus':'—')+'</td><td>'+ (a.length?rp(rev):'—')+'</td><td>'+ (hpp==null?'Belum tersedia':rp(hpp))+'</td><td>'+ (profit==null?'—':rp(profit))+'</td><td>'+status+'</td></tr>';
-  }).join('');
-  out.innerHTML='<div class="ff-detail-note"><b>Hasil pencocokan:</b> '+all.length+' ID pesanan di Excel • '+matched+' cocok dengan aplikasi • '+(all.length-matched)+' belum cocok. Ini tampilan audit, tidak menyimpan atau mengubah transaksi.</div><div class="ff-table-scroll" style="overflow-x:auto"><table class="ff-detail-table" style="min-width:1100px"><thead><tr><th>ID Pesanan</th><th>Tgl Pesan</th><th>Tgl Bayar</th><th>Pendapatan</th><th>Biaya</th><th>Penyelesaian</th><th>Qty App</th><th>Omzet App</th><th>HPP App</th><th>Profit*</th><th>Status</th></tr></thead><tbody>'+body+'</tbody></table></div><div class="ff-detail-note">*Profit sementara per pesanan = penyelesaian pembayaran − HPP transaksi yang cocok. Belum mengurangi pengeluaran retur terpisah. Omzet dan biaya berasal dari Excel; angka aplikasi ditampilkan untuk pembanding.</div>';
-  status.textContent='Excel berhasil dibaca di browser. '+all.length+' ID pesanan, '+matched+' cocok, '+(all.length-matched)+' belum cocok.';
- }catch(e){status.textContent='Gagal membaca Excel: '+e.message;}
-}
-document.addEventListener('change',e=>{if(e.target?.id==='ffTikTokExcel'&&e.target.files?.[0])ffLoadTikTokJanWorkbook(e.target.files[0]);});
-</script>
+
 </body>
 </html>
