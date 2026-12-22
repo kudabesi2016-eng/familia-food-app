@@ -16,7 +16,7 @@
      Do not change these values without business approval.
   ===================================================== */
   const OFFLINE_LOCKED_MONTHLY = Object.freeze([
-    {m:'2026-01',revenue:26541100,hpp:26218620,grossProfit:322480,outsideHpp:4510300,result:-4187820},
+    {m:'2026-01',revenue:26541100,hpp:26218620,grossProfit:322480,outsideHpp:7532300,result:-7209820},
     {m:'2026-02',revenue:33617200,hpp:28079150,grossProfit:5538050,outsideHpp:3833000,result:1705050},
     {m:'2026-03',revenue:27881100,hpp:24000160,grossProfit:3880940,outsideHpp:3736325,result:144615},
     {m:'2026-04',revenue:22110700,hpp:17450890,grossProfit:4659810,outsideHpp:6046700,result:-1386890},
