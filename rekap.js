@@ -764,11 +764,29 @@ function offlineVerifiedHistoricalSummary(m){
   );
   const revenue=productRows.reduce((sum,x)=>sum+Math.round(Number(x.nominal||0)),0);
   const qty=productRows.reduce((sum,x)=>sum+Math.max(0,Number(x.catatan||0)),0);
+  const hppRates={
+    'naget isi 10':3100,
+    'naget isi 12':3720,
+    'cireng isi 10':2900,
+    'cireng biasa':2700,
+    'cireng crispy':2700,
+    'cibay isi 10':3000
+  };
+  const hpp=productRows.reduce((sum,x)=>{
+    const key=String(x.jenis||'').trim().toLowerCase().replace(/\\s+/g,' ');
+    const rate=hppRates[key];
+    return sum+(rate?Math.max(0,Math.round(Number(x.catatan||0)))*rate:0);
+  },0);
+  const outsideCategories=new Set(['operasional','retur','alat & perlengkapan']);
   const expenseRows=(expenses||[]).filter(x=>
-    String(x.periode||'').trim()===m && isCashExpense(x)
+    String(x.periode||'').trim()===m &&
+    isCashExpense(x) &&
+    outsideCategories.has(String(x.kategori||'').trim().toLowerCase())
   );
-  const expense=expenseRows.reduce((sum,x)=>sum+Math.max(0,Math.round(Number(x.nominal||0))),0);
-  return {revenue,qty,expense,productRows:productRows.length,expenseRows:expenseRows.length};
+  const outsideHpp=expenseRows.reduce((sum,x)=>sum+Math.max(0,Math.round(Number(x.nominal||0))),0);
+  const grossProfit=revenue-hpp;
+  const result=grossProfit-outsideHpp;
+  return {revenue,qty,hpp,grossProfit,outsideHpp,result,productRows:productRows.length,expenseRows:expenseRows.length};
 }
 
 function renderCards(){
@@ -783,9 +801,11 @@ function renderCards(){
     const verified=offlineVerifiedHistoricalSummary(m);
     if(verified){
       set('rev',money(verified.revenue)+' • '+verified.qty.toLocaleString('id-ID')+' bungkus');
-      set('out',money(verified.expense));
-      set('net','—');set('hpp','—');set('profit','—');
-      if(marginEl)marginEl.textContent='—';
+      set('out',money(verified.outsideHpp));
+      set('net',money(verified.grossProfit));
+      set('hpp',money(verified.hpp));
+      set('profit',money(verified.result));
+      if(marginEl)marginEl.textContent=(verified.revenue?verified.result/verified.revenue*100:0).toFixed(2)+'%';
       return;
     }
     const locked=FFCore.offlineLockedFinance(m,offlineNewSummary(m));
@@ -1377,8 +1397,10 @@ function renderMonthly(){
           '<td class="offline-hidden-col" aria-hidden="true"></td>'+
           '<td class="offline-hidden-col" aria-hidden="true"></td>'+
           '<td>—</td><td>—</td>'+
-          '<td>'+money(verified.expense)+'<div class="hint">'+verified.expenseRows.toLocaleString('id-ID')+' catatan pengeluaran</div></td>'+
-          '<td>—</td>'+
+          '<td>'+money(verified.hpp)+'</td>'+
+          '<td><b>'+money(verified.grossProfit)+'</b></td>'+
+          '<td>'+money(verified.outsideHpp)+'<div class="hint">'+verified.expenseRows.toLocaleString('id-ID')+' catatan pengeluaran</div></td>'+
+          '<td><b>'+money(verified.result)+'</b></td>'+
           '<td class="offline-hidden-col" aria-hidden="true"></td>'+
           '<td><button class="mini viewbtn" type="button" data-view-month="'+esc(m)+'">👁 Lihat Data</button></td>'+
         '</tr>';
