@@ -158,6 +158,18 @@ body.dashboard-offline .offline-dashboard {display:block!important}
 <details><summary>Rincian per Produk</summary><div id="ffProductDetail" class="ff-detail-empty">Memuat...</div></details>
 <details><summary>Transaksi Terbaru</summary><div id="ffRecentDetail" class="ff-detail-empty">Memuat...</div></details>
 <div class="ff-detail-note">Rincian membaca data yang tersimpan. HPP/profit yang tidak tersedia ditandai, tidak diperkirakan.</div></div>
+<section class="ff-detail-wrap" id="offlineCategoryPanel" style="margin-top:18px">
+ <h2>📚 Rincian Pengeluaran per Kategori</h2>
+ <p style="color:#68766d;margin:0 0 12px">Pilih bulan, lihat total per kategori, lalu buka kategori untuk memeriksa transaksi satu per satu.</p>
+ <iframe id="offlineCategoryFrame" title="Rincian Pengeluaran per Kategori" src="rincian-kategori.html?embed=1" loading="lazy" style="display:block;width:100%;height:900px;border:0;border-radius:10px;background:#fff"></iframe>
+</section>
+<script>
+window.addEventListener('message',function(event){
+ if(event.origin!==location.origin||event.data?.type!=='ff-category-height')return;
+ const frame=document.getElementById('offlineCategoryFrame');
+ if(frame)frame.style.height=Math.max(650,Number(event.data.height)||900)+'px';
+});
+</script>
   <div class="channel">
     <div class="channel-head"><h2>🧾 Operasional</h2><span class="badge">Bulan berjalan • tidak mengubah rumus laba</span></div>
     <div class="channel-grid">
