@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#087443">
+<title>Rincian Kategori - Familia Food</title>
+<style>
+*{box-sizing:border-box}:root{--brand:#146b3a;--brand2:#1f844b;--bg:#f5f7f6;--muted:#6d7b72}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#29352e}
+.sidebar{position:fixed;left:0;top:0;width:240px;height:100vh;background:var(--brand);color:#fff;padding:22px 15px;overflow-y:auto}
+.logo{font-size:22px;font-weight:bold;padding:10px;margin-bottom:25px}
+.menu{display:block;color:#fff;text-decoration:none;padding:12px 14px;margin:4px 0;border-radius:9px;font-size:14px}
+.menu:hover,.menu.active{background:var(--brand2)}
+.main{margin-left:240px;padding:28px;max-width:1500px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
+h1{color:var(--brand);margin:0 0 7px;font-size:27px}header p{margin:0;color:var(--muted);line-height:1.5}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;padding:14px;border:1px solid #e0e9e3;border-radius:12px;margin-bottom:16px}
+label{font-weight:700;color:#355844}select,button{font:inherit;border:1px solid #cbded1;border-radius:8px;padding:9px 12px;background:#fff;color:#234a33}
+button{background:var(--brand);color:#fff;border:0;font-weight:700;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.card{background:#fff;border:1px solid #e0e9e3;border-radius:12px;padding:16px}
+.card small{display:block;color:var(--muted);margin-bottom:8px}.card strong{font-size:22px;color:var(--brand);overflow-wrap:anywhere}
+.info{background:#edf6f0;border:1px solid #d6e8dc;color:#365c43;padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.5;margin-bottom:16px}
+#categoryList{display:grid;gap:12px}
+.category{background:#fff;border:1px solid #e0e9e3;border-radius:12px;overflow:hidden}
+.category summary{display:flex;justify-content:space-between;gap:12px;align-items:center;cursor:pointer;list-style:none;padding:15px 16px}
+.category summary::-webkit-details-marker{display:none}
+.cat-name{font-weight:700;color:var(--brand)}.cat-meta{text-align:right;color:#43584a;font-size:13px}.cat-meta strong{display:block;font-size:17px;color:#213f2d;margin-top:3px}
+.table-wrap{overflow-x:auto;padding:0 12px 12px}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{padding:10px 9px;border-bottom:1px solid #e9efeb;text-align:left;font-size:13px}
+th{background:#f1f7f3;color:#315b42;font-size:12px}
+td.amount,th.amount{text-align:right;white-space:nowrap;font-weight:700}
+.empty{background:#fff;border:1px dashed #cbded1;border-radius:12px;padding:24px;text-align:center;color:var(--muted)}
+.status{margin-top:16px;color:var(--muted);font-size:12px}
+@media(max-width:800px){.sidebar{position:sticky;top:0;width:100%;height:auto;padding:8px 10px;z-index:10}.logo{font-size:17px;margin:0 0 6px 2px;padding:4px}.menu{display:inline-block;white-space:nowrap;padding:8px 10px;font-size:11px;margin:2px}.main{margin:0;padding:14px}.cards{grid-template-columns:1fr 1fr}header{display:block}h1{font-size:22px}.card strong{font-size:18px}}
+@media(max-width:420px){.cards{grid-template-columns:1fr}.category summary{padding:12px}.cat-meta strong{font-size:15px}}
+</style>
+<link rel="stylesheet" href="android-shell.css">
+</head>
+<body>
+<nav class="sidebar">
+<div class="logo">🍀 Familia Food</div>
+<a class="menu" href="index.html">🏠 Dashboard Offline</a>
+<a class="menu" href="dashboard-online.html">📱 Dashboard Online</a>
+<a class="menu" href="rincian-kategori.html" style="background:#1f844b">📚 Rincian Kategori</a>
+<a class="menu" href="produk.html">📦 Produk</a>
+<a class="menu" href="bahan-baku.html">🥣 Bahan Baku</a>
+<a class="menu" href="resep.html">📋 Resep</a>
+<a class="menu" href="hpp.html">🧮 Kalkulator HPP</a>
+<a class="menu" href="penjualan.html">💰 Penjualan</a>
+<a class="menu" href="operasional.html">🧾 Operasional</a>
+<a class="menu" href="rekap.html">📊 Rekap</a>
+<a class="menu" href="data-lama.html">📁 Data Lama</a>
+<a class="menu" href="hutang-piutang.html">💳 Hutang & Piutang</a>
+<a class="menu" href="pengaturan.html">⚙️ Pengaturan</a>
+</nav>
+<main class="main">
+<header><div><h1>📚 Rincian Kategori Pengeluaran</h1><p>Pilih bulan untuk melihat total setiap kategori dan transaksi satu per satu. Halaman ini hanya membaca data, tidak mengubah transaksi.</p></div></header>
+<div class="controls"><label for="monthSelect">Periode:</label><select id="monthSelect"><option value="">Memuat periode...</option></select><button id="reloadBtn" type="button">↻ Muat Ulang</button></div>
+<section class="cards">
+<div class="card"><small>Total pengeluaran tercatat</small><strong id="totalAmount">—</strong></div>
+<div class="card"><small>Jumlah transaksi</small><strong id="totalRows">—</strong></div>
+<div class="card"><small>Kategori terisi</small><strong id="totalCategories">—</strong></div>
+</section>
+<div class="info">Semua kategori ditampilkan apa adanya sesuai database, termasuk Bahan Baku, Gaji, OH, Operasional, Alat/Perlengkapan, Retur, Retur Produk Online, Pribadi, Hutang, dan Lain-lain. Angka di halaman ini adalah rekap pengeluaran tercatat, bukan otomatis profit atau biaya di luar HPP.</div>
+<div id="categoryList"><div class="empty">Menghubungkan ke database...</div></div>
+<div class="status" id="statusText">Memuat data...</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js?v=20261121-auth"></script>
+<script>
+const $=id=>document.getElementById(id);
+const money=n=>'Rp '+Math.round(Number(n)||0).toLocaleString('id-ID');
+const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const monthName=m=>{const [y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});};
+let allRows=[];
+async function fetchAllExpenses(){
+ let offset=0,all=[];
+ while(true){
+  const {data,error}=await supabaseClient.from('pengeluaran').select('id,periode,tanggal,kategori,keterangan,nominal,cara_bayar,kategori_hutang,created_at').order('id',{ascending:true}).range(offset,offset+999);
+  if(error)throw error;
+  const rows=data||[];all.push(...rows);
+  if(rows.length<1000)break;
+  offset+=1000;
+ }
+ return all;
+}
+function render(){
+ const month=$('monthSelect').value;
+ const rows=allRows.filter(x=>String(x.periode||'').trim()===month);
+ const groups=new Map();
+ rows.forEach(x=>{const k=String(x.kategori||'Belum dikategorikan').trim()||'Belum dikategorikan';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x);});
+ const ordered=['Bahan Baku','Gaji','OH','Operasional','Alat/Perlengkapan','Retur','Retur Produk Online','Pribadi','Hutang','Lain-lain','Belum dikategorikan'];
+ const cats=[...groups.keys()].sort((a,b)=>{const ia=ordered.indexOf(a),ib=ordered.indexOf(b);return (ia<0?999:ia)-(ib<0?999:ib)||a.localeCompare(b,'id');});
+ const total=rows.reduce((s,x)=>s+Number(x.nominal||0),0);
+ $('totalAmount').textContent=money(total);$('totalRows').textContent=rows.length.toLocaleString('id-ID');$('totalCategories').textContent=cats.length.toLocaleString('id-ID');
+ if(!rows.length){$('categoryList').innerHTML='<div class="empty">Tidak ada pengeluaran untuk periode '+safe(monthName(month))+'</div>';return;}
+ $('categoryList').innerHTML=cats.map((cat,i)=>{
+  const list=groups.get(cat).slice().sort((a,b)=>String(a.tanggal||a.created_at||'').localeCompare(String(b.tanggal||b.created_at||''))||Number(a.id)-Number(b.id));
+  const sum=list.reduce((s,x)=>s+Number(x.nominal||0),0);
+  return '<details class="category" '+(i===0?'open':'')+'><summary><span class="cat-name">'+safe(cat)+'</span><span class="cat-meta">'+list.length.toLocaleString('id-ID')+' transaksi<strong>'+money(sum)+'</strong></span></summary><div class="table-wrap"><table><thead><tr><th>Keterangan</th><th>Tanggal</th><th>Cara bayar</th><th class="amount">Nominal</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+safe(x.keterangan||'-')+(x.kategori_hutang?' <small>• '+safe(x.kategori_hutang)+'</small>':'')+'</td><td>'+safe(x.tanggal||'-')+'</td><td>'+safe(x.cara_bayar||'-')+'</td><td class="amount">'+money(x.nominal)+'</td></tr>').join('')+'</tbody><tfoot><tr><th colspan="3">Total '+safe(cat)+'</th><th class="amount">'+money(sum)+'</th></tr></tfoot></table></div></details>';
+ }).join('');
+}
+async function load(){
+ $('statusText').textContent='Membaca pengeluaran dari database...';
+ $('categoryList').innerHTML='<div class="empty">Memuat data...</div>';
+ try{
+  allRows=await fetchAllExpenses();
+  const months=[...new Set(allRows.map(x=>String(x.periode||'').trim()).filter(x=>/^\\d{4}-\\d{2}$/.test(x)))].sort().reverse();
+  const select=$('monthSelect'),previous=select.value;
+  select.innerHTML=months.map(m=>'<option value="'+safe(m)+'">'+safe(monthName(m))+'</option>').join('');
+  if(previous&&months.includes(previous))select.value=previous;else if(months.length)select.value=months[0];
+  render();
+  $('statusText').textContent='Database terhubung • '+allRows.length.toLocaleString('id-ID')+' baris pengeluaran terbaca. Tidak ada data yang diubah.';
+ }catch(e){
+  $('categoryList').innerHTML='<div class="empty">Gagal membaca data. Periksa koneksi dan sesi login.</div>';
+  $('statusText').textContent='Gagal memuat: '+String(e.message||e);
+ }
+}
+$('monthSelect').addEventListener('change',render);
+$('reloadBtn').addEventListener('click',load);
+load();
+</script>
+<script src="android-shell.js" defer></script>
+</body>
+</html>
