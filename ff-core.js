@@ -21,7 +21,7 @@
     {m:'2026-03',revenue:27881100,hpp:26860660,grossProfit:1020440,outsideHpp:3656325,result:-2635885},
     {m:'2026-04',revenue:22110700,hpp:17872640,grossProfit:4238060,outsideHpp:4459450,result:-221390},
     {m:'2026-05',revenue:17767500,hpp:14094000,grossProfit:3673500,outsideHpp:2496500,result:1177000},
-    {m:'2026-06',revenue:21577000,hpp:19354764,grossProfit:2222236,outsideHpp:3853000,result:-1630764},
+    {m:'2026-06',revenue:21577000,hpp:16934200,grossProfit:4642800,outsideHpp:3084739,result:1558061},
     {m:'2026-07',revenue:24144500,hpp:21640131,grossProfit:2504369,outsideHpp:5795500,result:-3291131},
   ]);
   const OFFLINE_LOCKED_SUMMARY = Object.freeze(
