@@ -143,6 +143,7 @@ body.dashboard-offline .offline-dashboard {display:block!important}
  <div class="mini"><small>Jumlah terjual</small><b>853 bungkus</b><small>Sumber: jumlah produk terjual Seller Center</small></div>
 </div>
 </div>
+<div class="ff-detail-wrap" id="ffJanuarySourceDetails"><h2>🔎 Sumber Data & Pembentuk Nominal — Januari 2026</h2><div class="ff-detail-empty">Memuat rincian sumber...</div></div>
 <div class="ff-detail-wrap"><h2>📊 Rincian Dashboard</h2>
 <details open><summary>Rekap Bulanan</summary><div id="ffMonthlyDetail" class="ff-detail-empty">Memuat...</div></details>
 <details><summary>Rincian per Produk</summary><div id="ffProductDetail" class="ff-detail-empty">Memuat...</div></details>
@@ -424,6 +425,23 @@ function renderDashboardDetails(d){
      finalNet===null?'—':ffDresult(finalNet)];
   });
   ffDtable('ffMonthlyDetail',['Bulan','Omzet','Potongan Online Shop','Uang Marketplace','Modal/HPP','Laba Kotor (Profit)','Beban di luar HPP','Uang Bersih'],mr);
+  if(d.histProducts.some(x=>month(x.tanggal||x.paid_time||x.created_time)==='2026-01')){
+   const jp=d.histProducts.filter(x=>month(x.tanggal||x.paid_time||x.created_time)==='2026-01');
+   const je=d.expenses.filter(x=>month(x.periode||x.tanggal)==='2026-01');
+   const bp=new Map();jp.forEach(x=>{const n=String(x.product_name||'Produk tidak bernama'),v=bp.get(n)||{q:0,h:0,known:true,rows:0};v.q+=Number(x.qty||0);v.rows++;const h=Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)));if(h>0)v.h+=h;else v.known=false;bp.set(n,v)});
+   const pr=[...bp].sort((a,b)=>b[1].h-a[1].h).map(([n,v])=>[n,v.q.toLocaleString('id-ID')+' bungkus',v.known?rupiah(v.h):'HPP belum lengkap',v.rows+' baris']);
+   const er=je.map(x=>[String(x.tanggal||x.periode||'-'),String(x.kategori||'-'),String(x.keterangan||x.catatan||x.nama||'-'),rupiah(x.nominal)]);
+   const box=document.getElementById('ffJanuarySourceDetails');
+   if(box)box.innerHTML=`<h2>🔎 Sumber Data & Pembentuk Nominal — Januari 2026</h2>
+   <div class="ff-detail-note">Sumber laporan: ekspor TikTok Shop Seller Center periode 1–31 Januari 2026. HPP dan beban di luar HPP: catatan transaksi Familia Food.</div>
+   <details open><summary>1. Omzet — Rp11.124.521</summary><p>Sumber: sheet <b>Laporan</b> Seller Center.</p><table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td>Subtotal sebelum diskon</td><td>Rp11.867.050</td></tr><tr><td>Diskon penjual</td><td>-Rp501.749</td></tr><tr><td>Subtotal setelah diskon penjual</td><td>Rp11.365.301</td></tr><tr><td>Pengembalian dana setelah diskon</td><td>-Rp240.780</td></tr><tr><td><b>Total Pendapatan / Omzet</b></td><td><b>Rp11.124.521</b></td></tr></table><p>Rumus: Rp11.365.301 − Rp240.780 = <b>Rp11.124.521</b>.</p></details>
+   <details><summary>2. Potongan Online Shop — Rp2.532.721</summary><p>Sumber: sheet <b>Laporan</b> Seller Center. Komponen biaya nonnol:</p><table class="ff-detail-table"><tr><th>Jenis potongan</th><th>Nominal</th></tr><tr><td>Biaya komisi platform</td><td>Rp693.653</td></tr><tr><td>Ongkir</td><td>Rp87.077</td></tr><tr><td>Komisi Afiliasi</td><td>Rp311.559</td></tr><tr><td>Komisi dinamis</td><td>Rp560.432</td></tr><tr><td>Biaya pemrosesan pesanan</td><td>Rp880.000</td></tr><tr><td><b>Total</b></td><td><b>Rp2.532.721</b></td></tr></table></details>
+   <details><summary>3. Uang Marketplace — Rp8.591.800</summary><p>Sumber: sheet <b>Laporan</b>, baris Jumlah penyelesaian pembayaran.</p><p>Rp11.124.521 − Rp2.532.721 = <b>Rp8.591.800</b>.</p></details>
+   <details><summary>4. HPP — Rp4.531.136</summary><p>Sumber: rincian produk terjual Seller Center yang dipadankan dengan catatan HPP Familia Food.</p><table class="ff-detail-table"><tr><th>Produk</th><th>Qty</th><th>Total HPP</th><th>Baris sumber</th></tr>${pr.map(r=>'<tr>'+r.map(c=>'<td>'+ffDesc(c)+'</td>').join('')+'</tr>').join('')}</table><p>Total qty rincian: ${jp.reduce((a,x)=>a+Number(x.qty||0),0).toLocaleString('id-ID')} bungkus. Total HPP dari baris yang terbaca: ${rupiah(jp.reduce((a,x)=>a+Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)),0),0))}. Nilai ringkasan yang dikunci: Rp4.531.136.</p></details>
+   <details><summary>5. Laba Kotor — Rp4.060.664</summary><p>Rumus: Uang Marketplace − HPP.</p><p>Rp8.591.800 − Rp4.531.136 = <b>Rp4.060.664</b>.</p></details>
+   <details><summary>6. Beban di luar HPP — Rp63.884</summary><p>Sumber: transaksi beban/retur online Familia Food.</p><table class="ff-detail-table"><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Nominal</th></tr>${er.map(r=>'<tr>'+r.map(c=>'<td>'+ffDesc(c)+'</td>').join('')+'</tr>').join('')}</table><p>Total transaksi beban terbaca: ${rupiah(je.reduce((a,x)=>a+Number(x.nominal||0),0))}. Nilai ringkasan yang dikunci: Rp63.884.</p></details>
+   <details><summary>7. Uang Bersih — Rp3.996.780</summary><p>Rumus: Laba Kotor − Beban di luar HPP.</p><p>Rp4.060.664 − Rp63.884 = <b>Rp3.996.780</b>.</p></details>`;
+  }
   const oldNet=document.getElementById('ffMonthlyNetDetail');if(oldNet)oldNet.remove();
  }else{
   const mr=monthlyEntries.map(([m,g])=>{
