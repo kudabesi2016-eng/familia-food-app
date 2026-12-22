@@ -757,6 +757,20 @@ function monthsForChannel(channel){
    RENDER KARTU
 ===================================================== */
 
+function offlineVerifiedHistoricalSummary(m){
+  if(String(m)!=='2026-02')return null;
+  const productRows=(olds||[]).filter(x=>
+    String(x.periode||'').slice(0,7)===m && isOfflineLegacyHistoricalRow(x)
+  );
+  const revenue=productRows.reduce((sum,x)=>sum+Math.round(Number(x.nominal||0)),0);
+  const qty=productRows.reduce((sum,x)=>sum+Math.max(0,Number(x.catatan||0)),0);
+  const expenseRows=(expenses||[]).filter(x=>
+    String(x.periode||'').trim()===m && isCashExpense(x)
+  );
+  const expense=expenseRows.reduce((sum,x)=>sum+Math.max(0,Math.round(Number(x.nominal||0))),0);
+  return {revenue,qty,expense,productRows:productRows.length,expenseRows:expenseRows.length};
+}
+
 function renderCards(){
   const m=$('month').value;
   const offline=$('channel').value==='Offline';
@@ -766,6 +780,14 @@ function renderCards(){
   const h=hppForChannel(m);
 
   if(offline){
+    const verified=offlineVerifiedHistoricalSummary(m);
+    if(verified){
+      set('rev',money(verified.revenue)+' • '+verified.qty.toLocaleString('id-ID')+' bungkus');
+      set('out',money(verified.expense));
+      set('net','—');set('hpp','—');set('profit','—');
+      if(marginEl)marginEl.textContent='—';
+      return;
+    }
     const locked=FFCore.offlineLockedFinance(m,offlineNewSummary(m));
     if(locked){
       set('rev',money(locked.revenue));
@@ -1347,6 +1369,20 @@ function renderMonthly(){
 
   tbody.innerHTML=ms.map(m=>{
     if(offline){
+      const verified=offlineVerifiedHistoricalSummary(m);
+      if(verified){
+        return '<tr class="verified-source-only">'+
+          '<td><b>'+esc(label(m))+'</b></td>'+
+          '<td>'+money(verified.revenue)+'<div class="hint">'+verified.qty.toLocaleString('id-ID')+' bungkus produk keluar</div></td>'+
+          '<td class="offline-hidden-col" aria-hidden="true"></td>'+
+          '<td class="offline-hidden-col" aria-hidden="true"></td>'+
+          '<td>—</td><td>—</td>'+
+          '<td>'+money(verified.expense)+'<div class="hint">'+verified.expenseRows.toLocaleString('id-ID')+' catatan pengeluaran</div></td>'+
+          '<td>—</td>'+
+          '<td class="offline-hidden-col" aria-hidden="true"></td>'+
+          '<td><button class="mini viewbtn" type="button" data-view-month="'+esc(m)+'">👁 Lihat Data</button></td>'+
+        '</tr>';
+      }
       const locked=offlineLockedMonth(m);
       if(locked){
         const summary=FFCore.offlineLockedFinance(m,offlineNewSummary(m));
