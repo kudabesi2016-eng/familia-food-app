@@ -498,6 +498,7 @@ const FF_OFFLINE_HPP_OLD = {
   'naget 12':3720,
   'cireng isi':2900,
   'cireng biasa':2700,
+  'cireng crispy':2700,
   'cibay':3000
 };
 
@@ -535,9 +536,9 @@ function ffOfflineMasterTarget(value){
 
   if(n==='cireng isi 10'||n==='cireng isi')return 'cireng isi';
   if(n==='cireng biasa')return 'cireng biasa';
+  if(n==='cireng crispy')return 'cireng crispy';
   if(n==='cibay isi 10'||n==='cibay')return 'cibay';
 
-  // Cireng crispy has no separate approved snapshot HPP; don't guess its cost.
   return null;
 }
 
