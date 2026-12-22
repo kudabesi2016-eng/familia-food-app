@@ -863,7 +863,8 @@ refreshBtn.onclick=refreshDashboard;
 refreshBtn.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();refreshDashboard(event);}});
 loadDashboard();
 </script>
-<script src="android-shell.js" defer>
+<script src="android-shell.js" defer></script>
+<script>
 async function ffLoadTikTokJanWorkbook(file){
  const status=document.getElementById('ffTikTokImportStatus'), out=document.getElementById('ffTikTokOrderTable');
  try{
