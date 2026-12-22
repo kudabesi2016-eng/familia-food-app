@@ -109,6 +109,16 @@ const esc = FF.esc;
    DATA
 ===================================================== */
 
+// Keluarkan satu rekap Januari yang belum terverifikasi dari seluruh hitungan/tampilan Rekap Online.
+// Baris database tetap disimpan; pengecualian ini hanya berlaku saat data dibaca oleh halaman Rekap.
+function isExcludedUnverifiedJanOnlineSummary(row){
+  return String(row?.id||'')==='3' &&
+    String(row?.channel||'')==='Online' &&
+    String(row?.source||'')==='online_standard_finance' &&
+    String(row?.tanggal||'').slice(0,7)==='2026-01' &&
+    Math.round(Number(row?.omzet_produk||0))===11224521;
+}
+
 let sales = [];
 let olds = [];
 let expenses = [];
@@ -2146,7 +2156,7 @@ async function loadTableList(jobs){
   );
 
   for(const r of results){
-    if(r.key==='sales') sales=r.rows;
+    if(r.key==='sales') sales=r.rows.filter(x=>!isExcludedUnverifiedJanOnlineSummary(x));
     if(r.key==='olds') olds=r.rows;
     if(r.key==='expenses') expenses=r.rows;
     if(r.key==='expenseItems') expenseItems=r.rows;
