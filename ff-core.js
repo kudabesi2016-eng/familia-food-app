@@ -18,7 +18,7 @@
   const OFFLINE_LOCKED_MONTHLY = Object.freeze([
     {m:'2026-01',revenue:26541100,hpp:26218620,grossProfit:322480,outsideHpp:3001300,result:-2678820},
     {m:'2026-02',revenue:33617200,hpp:32587640,grossProfit:1029560,outsideHpp:2538000,result:-1508440},
-    {m:'2026-03',revenue:27881100,hpp:24000160,grossProfit:3880940,outsideHpp:3736325,result:144615},
+    {m:'2026-03',revenue:27881100,hpp:26860660,grossProfit:1020440,outsideHpp:3656325,result:-2635885},
     {m:'2026-04',revenue:22110700,hpp:17450890,grossProfit:4659810,outsideHpp:6046700,result:-1386890},
     {m:'2026-05',revenue:17767500,hpp:15491091,grossProfit:2276409,outsideHpp:2490800,result:-214391},
     {m:'2026-06',revenue:21577000,hpp:19354764,grossProfit:2222236,outsideHpp:3853000,result:-1630764},
@@ -246,7 +246,7 @@
     return norm(x?.kategori) === 'retur produk online';
   }
   function expenseIsInHpp(x){
-    return String(x?.kategori || '').trim().toLowerCase() === 'bahan baku';
+    return ['bahan baku','hpp','oh','gaji'].includes(String(x?.kategori || '').trim().toLowerCase());
   }
 
   function financeFor(month, channel, data){
