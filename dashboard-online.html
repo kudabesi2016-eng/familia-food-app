@@ -433,7 +433,7 @@ function renderDashboardDetails(d){
     const ex=d.expenses.filter(x=>month(x.periode||x.tanggal)===m);
     const productMap=new Map();
     [...hp,...np].forEach(x=>{const name=String(x.product_name||'Produk tidak bernama');const v=productMap.get(name)||{qty:0,hpp:0,known:true,rows:0};v.qty+=Number(x.qty||0);v.rows++;const h=x.modal_hpp??(x.hpp==null?null:Number(x.qty||0)*Number(x.hpp));if(h==null||!Number.isFinite(Number(h))||Number(h)<=0)v.known=false;else v.hpp+=Number(h);productMap.set(name,v);});
-    const productRows=[...productMap].map(([name,v])=>'<tr><td>'+ffDesc(name)+'</td><td>'+v.qty.toLocaleString('id-ID')+' bungkus</td><td>'+(v.known?rupiah(v.hpp):'Belum lengkap')+'</td><td>'+v.rows+'</td></tr>').join('');
+    const productRows=[...productMap].map(([name,v])=>'<tr><td>'+ffDesc(name)+'</td><td>'+v.qty.toLocaleString('id-ID')+' bungkus</td><td>'+(v.known&&v.qty>0?rupiah(v.hpp/v.qty):'Belum lengkap')+'</td><td>'+(v.known?rupiah(v.hpp):'Belum lengkap')+'</td><td>'+v.rows+'</td></tr>').join('');
     const expenseRows=ex.map(x=>'<tr><td>'+ffDesc(x.tanggal||x.periode||'-')+'</td><td>'+ffDesc(x.kategori||'-')+'</td><td>'+ffDesc(x.keterangan||x.catatan||x.nama||'-')+'</td><td>'+rupiah(x.nominal)+'</td></tr>').join('');
     const monthIsJan=m==='2026-01';
     const feeInfo=monthIsJan
@@ -466,7 +466,7 @@ function renderDashboardDetails(d){
      '<details open><summary>1. Omzet — '+ffDesc(monthIsJan?'Rp11.124.521':ffDmoney(g.rev))+'</summary>'+revenueInfo+'</details>'+
      '<details><summary>2. Potongan Online Shop — '+ffDesc(monthIsJan?'Rp2.532.721':ffDmoney(g.fee))+'</summary>'+feeInfo+'</details>'+
      '<details><summary>3. Uang Marketplace — '+ffDesc(monthIsJan?'Rp8.591.800':ffDmoney(g.net))+'</summary>'+payoutInfo+'</details>'+
-     '<details><summary>4. HPP — '+ffDesc(monthIsJan?'Rp4.531.136':(hppKnown?rupiah(hppTotal):'Belum lengkap'))+'</summary>'+hppInfo+'<div class="ff-table-scroll"><table class="ff-detail-table"><tr><th>Produk</th><th>Qty</th><th>Total HPP</th><th>Baris</th></tr>'+productRows+'</table></div></details>'+
+     '<details><summary>4. HPP — '+ffDesc(monthIsJan?'Rp4.531.136':(hppKnown?rupiah(hppTotal):'Belum lengkap'))+'</summary>'+hppInfo+'<div class="ff-table-scroll"><table class="ff-detail-table"><tr><th>Produk</th><th>Qty</th><th>HPP per bungkus</th><th>Total HPP</th><th>Baris</th></tr>'+productRows+'</table></div></details>'+
      '<details><summary>5. Laba Kotor — '+ffDesc(monthIsJan?'Rp4.060.664':(hppKnown?rupiah(gross):'Belum dapat dihitung'))+'</summary>'+summary+'</details>'+
      '<details><summary>6. Beban di luar HPP — '+ffDesc(monthIsJan?'Rp63.884':rupiah(outside))+'</summary>'+outsideInfo+'<div class="ff-table-scroll"><table class="ff-detail-table"><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Nominal</th></tr>'+expenseRows+'</table></div></details>'+
      '<details><summary>7. Uang Bersih — '+ffDesc(monthIsJan?'Rp3.996.780':(hppKnown?rupiah(net):'Belum dapat dihitung'))+'</summary>'+finalInfo+'</details></details>';
