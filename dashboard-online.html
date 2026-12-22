@@ -399,20 +399,36 @@ function renderDashboardDetails(d){
   d.expenses.forEach(x=>{const g=mget(month(x.periode||x.tanggal));g.expense+=Number(x.nominal||0)});
  }
  const snapshotMap=new Map((d.offlineSnapshot||[]).map(x=>[x.m,x]));
- const mr=[...months.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([m,g])=>{
-  const snap=!online?snapshotMap.get(m):null;
-  const hpp=snap?ffDmoney(snap.hpp):(g.hppKnown?ffDmoney(g.hpp):'Tidak lengkap');
-  const isNewOffline=!online&&m>='2026-08';
-  const hasComputedHpp=isNewOffline&&g.hppKnown;
-  const computedGross=hasComputedHpp?g.rev-g.hpp:null;
-  const computedOutside=isNewOffline?Math.max(0,g.expense-g.expenseInHpp):null;
-  const computedResult=hasComputedHpp?computedGross-computedOutside:null;
-  const gross=snap?ffDmoney(snap.grossProfit):(computedGross==null?'—':ffDresult(computedGross));
-  const outside=snap?ffDmoney(snap.outsideHpp):(isNewOffline?ffDmoney(computedOutside):'—');
-  const result=snap?ffDresult(snap.result):(computedResult==null?'—':ffDresult(computedResult));
-  return [ffDmonth(m),g.rows,g.qty.toLocaleString('id-ID'),ffDmoney(g.rev),ffDmoney(g.net),ffDmoney(g.fee),ffDmoney(g.expense),hpp,gross,outside,result];
- });
- ffDtable('ffMonthlyDetail',['Bulan','Baris','Qty','Omzet','Uang Bersih','Potongan','Pengeluaran tercatat','HPP historis','Laba Kotor','Beban di luar HPP','Hasil setelah biaya tercatat'],mr);
+ const monthlyEntries=[...months.entries()].sort((a,b)=>b[0].localeCompare(a[0]));
+ if(online){
+  const mr=monthlyEntries.map(([m,g])=>{
+   const hpp=g.hppKnown?g.hpp:null;
+   const profit=hpp===null?null:g.net-hpp;
+   return [ffDmonth(m),ffDmoney(g.rev),ffDmoney(g.fee),ffDmoney(g.net),hpp===null?'—':ffDmoney(hpp),profit===null?'—':ffDresult(profit)];
+  });
+  ffDtable('ffMonthlyDetail',['Bulan','Omzet','Potongan Online Shop','Uang Marketplace','Modal/HPP','Profit'],mr);
+  const netRows=monthlyEntries.map(([m,g])=>{
+   const gross=g.hppKnown?g.net-g.hpp:null, outside=Number(g.expense||0), finalNet=gross===null?null:gross-outside;
+   return [ffDmonth(m),gross===null?'—':ffDresult(gross),ffDmoney(outside),finalNet===null?'—':ffDresult(finalNet)];
+  });
+  const oldNet=document.getElementById('ffMonthlyNetDetail');if(oldNet)oldNet.remove();
+  const wrap=document.getElementById('ffMonthlyDetail')?.parentElement;
+  if(wrap){const extra=document.createElement('div');extra.id='ffMonthlyNetDetail';extra.style.marginTop='12px';wrap.appendChild(extra);
+   extra.innerHTML=netRows.length?'<div class="ff-table-scroll"><table class="ff-detail-table"><thead><tr>'+['Bulan','Laba Kotor','Beban di luar HPP','Uang Bersih'].map(x=>'<th>'+ffDesc(x)+'</th>').join('')+'</tr></thead><tbody>'+netRows.map(row=>'<tr>'+row.map(x=>'<td>'+ffDcell(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<div class="ff-detail-empty">Belum ada data.</div>';
+  }
+ }else{
+  const mr=monthlyEntries.map(([m,g])=>{
+   const snap=snapshotMap.get(m),hpp=snap?ffDmoney(snap.hpp):(g.hppKnown?ffDmoney(g.hpp):'Tidak lengkap');
+   const isNewOffline=m>='2026-08',hasComputedHpp=isNewOffline&&g.hppKnown;
+   const computedGross=hasComputedHpp?g.rev-g.hpp:null,computedOutside=isNewOffline?Math.max(0,g.expense-g.expenseInHpp):null;
+   const computedResult=hasComputedHpp?computedGross-computedOutside:null;
+   const gross=snap?ffDmoney(snap.grossProfit):(computedGross==null?'—':ffDresult(computedGross));
+   const outside=snap?ffDmoney(snap.outsideHpp):(isNewOffline?ffDmoney(computedOutside):'—');
+   const result=snap?ffDresult(snap.result):(computedResult==null?'—':ffDresult(computedResult));
+   return [ffDmonth(m),g.rows,g.qty.toLocaleString('id-ID'),ffDmoney(g.rev),ffDmoney(g.net),ffDmoney(g.fee),ffDmoney(g.expense),hpp,gross,outside,result];
+  });
+  ffDtable('ffMonthlyDetail',['Bulan','Baris','Qty','Omzet','Uang Bersih','Potongan','Pengeluaran tercatat','HPP historis','Laba Kotor','Beban di luar HPP','Hasil setelah biaya tercatat'],mr);
+ }
  const detailNote=document.querySelector('.ff-detail-note');if(detailNote)detailNote.textContent=online?'Rincian online membaca data tersimpan. HPP/profit yang tidak tersedia ditandai, tidak diperkirakan.':'Agustus 2026 dan seterusnya: beban di luar HPP = pengeluaran tercatat selain kategori Bahan Baku agar bahan baku tidak dihitung dua kali. Hasil setelah biaya tercatat mencakup seluruh kategori non-bahan baku, termasuk Lainnya; periksa unsur pribadi sebelum menyebutnya profit bersih.';
  const pr=[...prods.values()].sort((a,b)=>b.q-a.q).map(p=>[p.name,p.source,p.q.toLocaleString('id-ID'),ffDmoney(p.rev),p.known?ffDmoney(p.hpp):(p.label||'Tidak tersedia per produk')]);
  ffDtable('ffProductDetail',['Produk','Sumber','Qty','Omzet','HPP tercatat / status'],pr);
