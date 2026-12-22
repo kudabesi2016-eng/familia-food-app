@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#087443">
+<script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("embed");</script>
 <title>Rincian Kategori - Familia Food</title>
 <style>
 *{box-sizing:border-box}:root{--brand:#146b3a;--brand2:#1f844b;--bg:#f5f7f6;--muted:#6d7b72}
@@ -36,6 +37,12 @@ td.amount,th.amount{text-align:right;white-space:nowrap;font-weight:700}
 .status{margin-top:16px;color:var(--muted);font-size:12px}
 @media(max-width:800px){.sidebar{position:sticky;top:0;width:100%;height:auto;padding:8px 10px;z-index:10}.logo{font-size:17px;margin:0 0 6px 2px;padding:4px}.menu{display:inline-block;white-space:nowrap;padding:8px 10px;font-size:11px;margin:2px}.main{margin:0;padding:14px}.cards{grid-template-columns:1fr 1fr}header{display:block}h1{font-size:22px}.card strong{font-size:18px}}
 @media(max-width:420px){.cards{grid-template-columns:1fr}.category summary{padding:12px}.cat-meta strong{font-size:15px}}
+html.embed body{background:transparent}
+html.embed .sidebar,html.embed header{display:none!important}
+html.embed .main{margin:0!important;padding:10px!important;max-width:none}
+html.embed .controls{margin-top:0}
+html.embed .info{margin-bottom:12px}
+
 </style>
 <link rel="stylesheet" href="android-shell.css">
 </head>
@@ -102,6 +109,10 @@ function render(){
   const sum=list.reduce((s,x)=>s+Number(x.nominal||0),0);
   return '<details class="category" '+(i===0?'open':'')+'><summary><span class="cat-name">'+safe(cat)+'</span><span class="cat-meta">'+list.length.toLocaleString('id-ID')+' transaksi<strong>'+money(sum)+'</strong></span></summary><div class="table-wrap"><table><thead><tr><th>Keterangan</th><th>Tanggal</th><th>Cara bayar</th><th class="amount">Nominal</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+safe(x.keterangan||'-')+(x.kategori_hutang?' <small>• '+safe(x.kategori_hutang)+'</small>':'')+'</td><td>'+safe(x.tanggal||'-')+'</td><td>'+safe(x.cara_bayar||'-')+'</td><td class="amount">'+money(x.nominal)+'</td></tr>').join('')+'</tbody><tfoot><tr><th colspan="3">Total '+safe(cat)+'</th><th class="amount">'+money(sum)+'</th></tr></tfoot></table></div></details>';
  }).join('');
+ if(new URLSearchParams(location.search).get('embed')==='1'){
+  requestAnimationFrame(()=>parent.postMessage({type:'ff-category-height',height:document.documentElement.scrollHeight+24},location.origin));
+ }
+
 }
 async function load(){
  $('statusText').textContent='Membaca pengeluaran dari database...';
@@ -114,6 +125,10 @@ async function load(){
   if(previous&&months.includes(previous))select.value=previous;else if(months.length)select.value=months[0];
   render();
   $('statusText').textContent='Database terhubung • '+allRows.length.toLocaleString('id-ID')+' baris pengeluaran terbaca. Tidak ada data yang diubah.';
+  if(new URLSearchParams(location.search).get('embed')==='1'){
+   setTimeout(()=>parent.postMessage({type:'ff-category-height',height:document.documentElement.scrollHeight+24},location.origin),250);
+  }
+
  }catch(e){
   $('categoryList').innerHTML='<div class="empty">Gagal membaca data. Periksa koneksi dan sesi login.</div>';
   $('statusText').textContent='Gagal memuat: '+String(e.message||e);
