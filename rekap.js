@@ -641,7 +641,11 @@ function updateChannelUI(){
   $('pageSub').textContent=offline?'Rekap penjualan Offline Familia Food per bulan.':'Rekap penjualan Online Shop Familia Food per bulan.';
   $('outLabel').textContent=offline?'Beban di luar HPP':'Biaya & Pengeluaran Online';
   const netLabel=$('netLabel'), profitLabel=$('profitLabel');
-  if(netLabel)netLabel.textContent=offline?'Laba Kotor':'Uang Bersih yang Diterima';
+  if(netLabel)netLabel.textContent=offline?'Laba Kotor':'Uang Marketplace';
+  const detailCard=$('onlineNetDetailCard');
+  if(detailCard)detailCard.style.display=offline?'none':'block';
+  const revenueHead=$('monthlyRevenueHead');
+  if(revenueHead)revenueHead.textContent=offline?'Pemasukan':'Omzet';
   if(profitLabel)profitLabel.textContent=offline?'Hasil Usaha':'Profit';
   $('monthlyTitle').textContent=offline?'Rekap Offline Bulanan':'Rekap Online Bulanan';
 
@@ -850,6 +854,16 @@ function renderCards(){
     return;
   }
   set('rev',money(v[0]));set('out',money(v[1]));set('net',money(v[2]));
+  if(!offline){
+    const gross=(h&&h.known)?Number(v[2])-Number(h.total):null;
+    const outside=(expenses||[]).filter(x=>String(x.periode||'').trim()===m && isCashExpense(x) && isOnlineExpense(x))
+      .reduce((a,x)=>a+Math.round(Number(x.nominal||0)),0);
+    const finalNet=gross===null?null:gross-outside;
+    const grossEl=$('onlineGrossProfit'), outsideEl=$('onlineOutsideHpp'), finalEl=$('onlineFinalNet');
+    if(grossEl)grossEl.textContent=gross===null?'—':money(gross);
+    if(outsideEl)outsideEl.textContent=money(outside);
+    if(finalEl)finalEl.textContent=finalNet===null?'—':money(finalNet);
+  }
   if(h&&h.known){
     const profit=Number(v[2])-Number(h.total);
     set('hpp',money(h.total));set('profit',money(profit));
