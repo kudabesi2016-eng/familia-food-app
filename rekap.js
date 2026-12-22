@@ -773,7 +773,7 @@ function offlineVerifiedHistoricalSummary(m){
     'cibay isi 10':3000
   };
   const hpp=productRows.reduce((sum,x)=>{
-    const key=String(x.jenis||'').trim().toLowerCase().replace(/\\s+/g,' ');
+    const key=String(x.jenis||'').trim().toLowerCase().replace(/\s+/g,' ');
     const rate=hppRates[key];
     return sum+(rate?Math.max(0,Math.round(Number(x.catatan||0)))*rate:0);
   },0);
