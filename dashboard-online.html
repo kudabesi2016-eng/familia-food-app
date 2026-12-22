@@ -136,7 +136,7 @@ body.dashboard-offline .offline-dashboard {display:block!important}
 
 <div class="ff-detail-wrap"><h2>📊 Rincian Dashboard</h2>
 <details open><summary>Rekap Bulanan</summary><div id="ffMonthlyDetail" class="ff-detail-empty">Memuat...</div></details>
-<details class="ff-detail-wrap ff-source-accordion" id="ffJanuarySourceDetails"><summary>🔎 Sumber Data & Pembentuk Nominal — Per Bulan</summary><div class="ff-source-content"><div class="ff-detail-empty">Memuat rincian sumber...</div></div></details>
+<details class="ff-detail-wrap ff-source-accordion" id="ffJanuarySourceDetails"><summary>Sumber Data & Pembentuk Nominal — Per Bulan</summary><div class="ff-source-content"><div class="ff-detail-empty">Memuat rincian sumber...</div></div></details>
 
 <details><summary>Rincian per Produk</summary><div id="ffProductDetail" class="ff-detail-empty">Memuat...</div></details>
 <details><summary>Transaksi Terbaru</summary><div id="ffRecentDetail" class="ff-detail-empty">Memuat...</div></details>
@@ -463,7 +463,7 @@ function renderDashboardDetails(d){
      '<details><summary>6. Beban di luar HPP — '+ffDesc(monthIsJan?'Rp63.884':rupiah(outside))+'</summary>'+outsideInfo+'<div class="ff-table-scroll"><table class="ff-detail-table"><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Nominal</th></tr>'+expenseRows+'</table></div></details>'+
      '<details><summary>7. Uang Bersih — '+ffDesc(monthIsJan?'Rp3.996.780':(hppKnown?rupiah(net):'Belum dapat dihitung'))+'</summary>'+finalInfo+'</details></details>';
    }).join('');
-   sourceBox.innerHTML='<summary>🔎 Sumber Data & Pembentuk Nominal — Per Bulan</summary><div class="ff-source-content"><div class="ff-detail-note">Pilih bulan untuk melihat sumber dan komponen pembentuk nominal. Rincian yang belum tersedia ditandai, tidak diperkirakan.</div>'+monthPanels+'</div>';
+   sourceBox.innerHTML='<summary>Sumber Data & Pembentuk Nominal — Per Bulan</summary><div class="ff-source-content"><div class="ff-detail-note">Pilih bulan untuk melihat sumber dan komponen pembentuk nominal. Rincian yang belum tersedia ditandai, tidak diperkirakan.</div>'+monthPanels+'</div>';
   }
   const oldNet=document.getElementById('ffMonthlyNetDetail');if(oldNet)oldNet.remove();
  }else{
