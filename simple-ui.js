@@ -15,6 +15,7 @@
     ["resep.html","📋 Resep"],
     ["hpp.html","🧮 Kalkulator HPP"],
     ["data-lama.html","📁 Data Lama"],
+    ["rincian-kategori.html","📚 Rincian Kategori"],
     ["hutang-piutang.html","💳 Hutang & Piutang"],
     ["pengaturan.html","⚙️ Pengaturan"]
   ];
