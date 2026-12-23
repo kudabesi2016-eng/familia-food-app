@@ -431,7 +431,9 @@ function renderDashboardDetails(d){
     const monthIsFeb=m==='2026-02';
     const feeInfo=monthIsJan
       ? '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td>Biaya komisi platform</td><td>Rp693.653</td></tr><tr><td>Ongkir</td><td>Rp87.077</td></tr><tr><td>Komisi Afiliasi</td><td>Rp311.559</td></tr><tr><td>Komisi dinamis</td><td>Rp560.432</td></tr><tr><td>Biaya pemrosesan pesanan</td><td>Rp880.000</td></tr><tr><td><b>Total potongan</b></td><td><b>Rp2.532.721</b></td></tr></table><small>Sumber: sheet Laporan Seller Center Januari 2026.</small>'
-      : '<p>Rincian jenis potongan belum tersedia dari data transaksi aplikasi. Unggah/ambil laporan Seller Center untuk bulan ini agar biaya dapat dipecah per jenis. Nominal total tetap ditampilkan dari rekap bulanan yang tersedia.</p>';
+      : monthIsFeb
+        ? '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td>Biaya komisi platform</td><td>Rp184.432</td></tr><tr><td>Ongkir</td><td>Rp89.891</td></tr><tr><td>Komisi Afiliasi</td><td>Rp434.026</td></tr><tr><td>Komisi dinamis</td><td>Rp136.900</td></tr><tr><td>Biaya pemrosesan pesanan</td><td>Rp221.250</td></tr><tr><td>Biaya layanan Program Growth Xtra</td><td>Rp1.558.075</td></tr><tr><td>Biaya layanan Growth Xtra Program Super</td><td>Rp1.468.434</td></tr><tr><td><b>Total potongan</b></td><td><b>Rp4.093.008</b></td></tr></table><small>Sumber: income_februari(1).xlsx, sheet Laporan, periode 1–28 Februari 2026.</small>'
+        : '<p>Rincian jenis potongan belum tersedia dari data transaksi aplikasi. Unggah/ambil laporan Seller Center untuk bulan ini agar biaya dapat dipecah per jenis. Nominal total tetap ditampilkan dari rekap bulanan yang tersedia.</p>';
     const revenueInfo=monthIsJan
       ? '<p>Sumber: sheet Laporan Seller Center. Subtotal sebelum diskon Rp11.867.050 − diskon penjual Rp501.749 = subtotal setelah diskon Rp11.365.301 − pengembalian dana setelah diskon Rp240.780 = <b>Rp11.124.521</b>.</p>'
       : monthIsFeb
@@ -459,7 +461,7 @@ function renderDashboardDetails(d){
       : '<p>Rumus: laba kotor − beban di luar HPP. Hasil: <b>'+(hppKnown?rupiah(net):'Belum dapat dihitung')+'</b>.</p>';
     return '<details class="ff-month-source"><summary>'+ffDesc(ffDmonth(m))+' — lihat sumber & komponen</summary>'+
      '<details open><summary>1. Omzet — '+ffDesc(monthIsJan?'Rp11.124.521':ffDmoney(g.rev))+'</summary>'+revenueInfo+'</details>'+
-     '<details><summary>2. Potongan Online Shop — '+ffDesc(monthIsJan?'Rp2.532.721':ffDmoney(g.fee))+'</summary>'+feeInfo+'</details>'+
+     '<details><summary>2. Potongan Online Shop — '+ffDesc(monthIsJan?'Rp2.532.721':(monthIsFeb?'Rp4.093.008':ffDmoney(g.fee)))+'</summary>'+feeInfo+'</details>'+
      '<details><summary>3. Uang Marketplace — '+ffDesc(monthIsJan?'Rp8.591.800':ffDmoney(g.net))+'</summary>'+payoutInfo+'</details>'+
      '<details><summary>4. HPP — '+ffDesc(monthIsJan?'Rp4.531.136':(hppKnown?rupiah(hppTotal):'Belum lengkap'))+'</summary>'+hppInfo+'<div class="ff-table-scroll"><table class="ff-detail-table"><tr><th>Produk</th><th>Qty</th><th>HPP per bungkus</th><th>Total HPP</th><th>Baris</th></tr>'+productRows+'</table></div></details>'+
      '<details><summary>5. Laba Kotor — '+ffDesc(monthIsJan?'Rp4.060.664':(hppKnown?rupiah(gross):'Belum dapat dihitung'))+'</summary>'+summary+'</details>'+
