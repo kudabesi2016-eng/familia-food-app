@@ -407,6 +407,7 @@ function renderDashboardDetails(d){
   const mr=monthlyEntries.map(([m,g])=>{
    if(m==='2026-01') return [ffDmonth(m),ffDmoney(11124521),ffDmoney(2532721),ffDmoney(8591800),ffDmoney(4531136),ffDresult(4060664),ffDmoney(63884),ffDresult(3996780)];
    if(m==='2026-02') return [ffDmonth(m),ffDmoney(13296810),ffDmoney(4093008),ffDmoney(9517807),g.hppKnown?ffDmoney(g.hpp):'—',g.hppKnown?ffDresult(9517807-g.hpp):'—',ffDmoney(g.expense||0),g.hppKnown?ffDresult(9517807-g.hpp-Number(g.expense||0)):'—'];
+   if(m==='2026-04') return [ffDmonth(m),ffDmoney(17178005),ffDmoney(3857057),ffDmoney(10365145),g.hppKnown?ffDmoney(g.hpp):'—',g.hppKnown?ffDresult(10365145-g.hpp):'—',ffDmoney(60750),g.hppKnown?ffDresult(10365145-g.hpp-60750):'—'];
    const financeHppRow=m==='2026-03'?d.finance.find(x=>month(x.tanggal)==='2026-03'):null;
    const hpp=m==='2026-03'&&financeHppRow?Number(financeHppRow.modal_hpp??financeHppRow.hpp): (g.hppKnown?g.hpp:null);
    const gross=hpp===null?null:g.net-hpp;
