@@ -407,7 +407,8 @@ function renderDashboardDetails(d){
   const mr=monthlyEntries.map(([m,g])=>{
    if(m==='2026-01') return [ffDmonth(m),ffDmoney(11124521),ffDmoney(2532721),ffDmoney(8591800),ffDmoney(4531136),ffDresult(4060664),ffDmoney(63884),ffDresult(3996780)];
    if(m==='2026-02') return [ffDmonth(m),ffDmoney(13296810),ffDmoney(4093008),ffDmoney(9517807),g.hppKnown?ffDmoney(g.hpp):'—',g.hppKnown?ffDresult(9517807-g.hpp):'—',ffDmoney(g.expense||0),g.hppKnown?ffDresult(9517807-g.hpp-Number(g.expense||0)):'—'];
-   const hpp=g.hppKnown?g.hpp:null;
+   const financeHppRow=m==='2026-03'?d.finance.find(x=>month(x.tanggal)==='2026-03'):null;
+   const hpp=m==='2026-03'&&financeHppRow?Number(financeHppRow.modal_hpp??financeHppRow.hpp): (g.hppKnown?g.hpp:null);
    const gross=hpp===null?null:g.net-hpp;
    const outside=Number(g.expense||0);
    const finalNet=gross===null?null:gross-outside;
@@ -451,8 +452,10 @@ function renderDashboardDetails(d){
         : m==='2026-03'
           ? '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td>Total Pendapatan / Omzet</td><td>Rp5.576.907</td></tr><tr><td>Total Biaya / Potongan Online Shop</td><td>−Rp1.003.020</td></tr><tr><td>Penyesuaian</td><td>−Rp254.041</td></tr><tr><td><b>Jumlah penyelesaian pembayaran</b></td><td><b>Rp4.319.846</b></td></tr></table><small>Sumber: income_maret.xlsx, sheet Laporan, periode 1–31 Maret 2026. Perhitungan: Rp5.576.907 − Rp1.003.020 − Rp254.041 = Rp4.319.846. Penyesuaian bukan bagian dari Total Biaya.</small>'
           : '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td>Uang Marketplace dari transaksi tercatat</td><td>'+ffDesc(ffDmoney(g.net))+'</td></tr></table><small>Sumber: total uang bersih/pencairan dari baris transaksi online bulan ini.</small>';
-    const hppTotal=hp.reduce((a,x)=>a+Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)),0),0)+np.reduce((a,x)=>a+Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)),0),0);
-    const hppKnown=hp.length+np.length>0&&[...hp,...np].every(x=>Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)))>0);
+    const marchFinanceHpp=m==='2026-03'?d.finance.find(x=>month(x.tanggal)==='2026-03'):null;
+    const calculatedHppTotal=hp.reduce((a,x)=>a+Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)),0),0)+np.reduce((a,x)=>a+Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)),0),0);
+    const hppTotal=marchFinanceHpp?Number(marchFinanceHpp.modal_hpp??marchFinanceHpp.hpp):calculatedHppTotal;
+    const hppKnown=marchFinanceHpp?hppTotal>0:(hp.length+np.length>0&&[...hp,...np].every(x=>Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)))>0));
     const hppBySource=new Map();
      [...hp,...np].forEach(x=>{
        const raw=String(x.order_channel||x.purchase_channel||x.channel_source||x.source||'Sumber tidak diketahui').trim();
