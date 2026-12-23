@@ -443,7 +443,7 @@ function renderDashboardDetails(d){
     const payoutInfo=monthIsJan
       ? '<p>Sumber: sheet Laporan Seller Center, jumlah penyelesaian pembayaran. Rp11.124.521 − Rp2.532.721 = <b>Rp8.591.800</b>.</p>'
       : monthIsFeb
-        ? '<p>Sumber: income_februari(1).xlsx, sheet Laporan, periode 1–28 Februari 2026. Total Pendapatan Rp13.296.810 − Total Biaya Rp4.093.008 + Penyesuaian Rp314.005 = <b>Jumlah penyelesaian pembayaran Rp9.517.807</b>. Ini adalah uang marketplace yang diterima, bukan omzet.</p>'
+        ? '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td>Total Pendapatan</td><td>Rp13.296.810</td></tr><tr><td>Total Biaya</td><td>−Rp4.093.008</td></tr><tr><td>Penyesuaian</td><td>+Rp314.005</td></tr><tr><td><b>Jumlah penyelesaian pembayaran</b></td><td><b>Rp9.517.807</b></td></tr></table><small>Sumber: income_februari(1).xlsx, sheet Laporan, periode 1–28 Februari 2026. Ini adalah uang marketplace yang diterima, bukan omzet.</small>'
         : '<p>Sumber: total uang bersih/pencairan dari baris transaksi online bulan ini. Nilai yang tersedia: <b>'+ffDesc(ffDmoney(g.net))+'</b>.</p>';
     const hppTotal=hp.reduce((a,x)=>a+Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)),0),0)+np.reduce((a,x)=>a+Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)),0),0);
     const hppKnown=hp.length+np.length>0&&[...hp,...np].every(x=>Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)))>0);
@@ -465,7 +465,7 @@ function renderDashboardDetails(d){
     return '<details class="ff-month-source"><summary>'+ffDesc(ffDmonth(m))+' — lihat sumber & komponen</summary>'+
      '<details open><summary>1. Omzet — '+ffDesc(monthIsJan?'Rp11.124.521':ffDmoney(g.rev))+'</summary>'+revenueInfo+'</details>'+
      '<details><summary>2. Potongan Online Shop — '+ffDesc(monthIsJan?'Rp2.532.721':(monthIsFeb?'Rp4.093.008':ffDmoney(g.fee)))+'</summary>'+feeInfo+'</details>'+
-     '<details><summary>3. Uang Marketplace — '+ffDesc(monthIsJan?'Rp8.591.800':ffDmoney(g.net))+'</summary>'+payoutInfo+'</details>'+
+     '<details><summary>3. Uang Marketplace — '+ffDesc(monthIsJan?'Rp8.591.800':(monthIsFeb?'Rp9.517.807':ffDmoney(g.net)))+'</summary>'+payoutInfo+'</details>'+
      '<details><summary>4. HPP — '+ffDesc(monthIsJan?'Rp4.531.136':(hppKnown?rupiah(hppTotal):'Belum lengkap'))+'</summary>'+hppInfo+'<div class="ff-table-scroll"><table class="ff-detail-table"><tr><th>Produk</th><th>Qty</th><th>HPP per bungkus</th><th>Total HPP</th><th>Baris</th></tr>'+productRows+'</table></div></details>'+
      '<details><summary>5. Laba Kotor — '+ffDesc(monthIsJan?'Rp4.060.664':(hppKnown?rupiah(gross):'Belum dapat dihitung'))+'</summary>'+summary+'</details>'+
      '<details><summary>6. Beban di luar HPP — '+ffDesc(monthIsJan?'Rp63.884':rupiah(outside))+'</summary>'+outsideInfo+'<div class="ff-table-scroll"><table class="ff-detail-table"><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th>Nominal</th></tr>'+expenseRows+'</table></div></details>'+
