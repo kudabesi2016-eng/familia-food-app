@@ -473,8 +473,8 @@ function renderDashboardDetails(d){
        ? '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td><b>Total HPP acuan audit Januari</b></td><td><b>Rp4.531.136</b></td></tr></table><small>Rincian transaksi per produk yang terbaca:</small>'
        : '<table class="ff-detail-table"><tr><th>Sumber penjualan</th><th>Total HPP</th></tr>'+sourceEntries.map(([label,v])=>'<tr><td>'+ffDesc(label)+'</td><td>'+rupiah(v.hpp)+'</td></tr>').join('')+'<tr><td><b>Total</b></td><td><b>'+rupiah(sourceTotal)+'</b></td></tr></table><small>Pilih sumber penjualan untuk melihat produk, jumlah terjual, HPP per bungkus, dan total HPP produk.</small>'+sourceDetails;
      const gross=monthIsJan?4060664:(monthIsFeb?(hppKnown?9517807-hppTotal:0):(g.net-(hppKnown?hppTotal:0)));
-    const outside=monthIsJan?63884:ex.reduce((a,x)=>a+Number(x.nominal||0),0);
-    const net=monthIsJan?3996780:gross-outside;
+    const outside=monthIsJan?63884:(monthIsFeb?8500:ex.reduce((a,x)=>a+Number(x.nominal||0),0));
+    const net=monthIsJan?3996780:(monthIsFeb?1344687:gross-outside);
     const summary=monthIsJan
       ? '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td>Uang Marketplace</td><td>Rp8.591.800</td></tr><tr><td>HPP</td><td>−Rp4.531.136</td></tr><tr><td><b>Laba Kotor</b></td><td><b>Rp4.060.664</b></td></tr></table>'
       : monthIsFeb ? '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td>Uang Marketplace</td><td>Rp9.517.807</td></tr><tr><td>HPP</td><td>'+(hppKnown?'−'+ffDesc(rupiah(hppTotal)):'Belum lengkap')+'</td></tr><tr><td><b>Laba Kotor</b></td><td><b>'+(hppKnown?ffDesc(rupiah(gross)):'Belum dapat dihitung')+'</b></td></tr></table>' : '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td>Uang Marketplace</td><td>'+ffDesc(ffDmoney(g.net))+'</td></tr><tr><td>HPP</td><td>'+(hppKnown?'−'+ffDesc(rupiah(hppTotal)):'Belum lengkap')+'</td></tr><tr><td><b>Laba Kotor</b></td><td><b>'+(hppKnown?ffDesc(rupiah(gross)):'Belum dapat dihitung')+'</b></td></tr></table>';
