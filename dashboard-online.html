@@ -406,6 +406,7 @@ function renderDashboardDetails(d){
  if(online){
   const mr=monthlyEntries.map(([m,g])=>{
    if(m==='2026-01') return [ffDmonth(m),ffDmoney(11124521),ffDmoney(2532721),ffDmoney(8591800),ffDmoney(4531136),ffDresult(4060664),ffDmoney(63884),ffDresult(3996780)];
+   if(m==='2026-02') return [ffDmonth(m),ffDmoney(13296810),ffDmoney(4093008),ffDmoney(9517807),g.hppKnown?ffDmoney(g.hpp):'—',g.hppKnown?ffDresult(9517807-g.hpp):'—',ffDmoney(g.expense||0),g.hppKnown?ffDresult(9517807-g.hpp-Number(g.expense||0)):'—'];
    const hpp=g.hppKnown?g.hpp:null;
    const gross=hpp===null?null:g.net-hpp;
    const outside=Number(g.expense||0);
@@ -441,7 +442,9 @@ function renderDashboardDetails(d){
         : '<p>Sumber: catatan pemasukan/rekap online bulan '+ffDesc(ffDmonth(m))+'. Komponen pembentuk rinci per pesanan belum tersedia pada rincian yang tersimpan di aplikasi.</p>';
     const payoutInfo=monthIsJan
       ? '<p>Sumber: sheet Laporan Seller Center, jumlah penyelesaian pembayaran. Rp11.124.521 − Rp2.532.721 = <b>Rp8.591.800</b>.</p>'
-      : '<p>Sumber: total uang bersih/pencairan dari baris transaksi online bulan ini. Nilai yang tersedia: <b>'+ffDesc(ffDmoney(g.net))+'</b>.</p>';
+      : monthIsFeb
+        ? '<p>Sumber: income_februari(1).xlsx, sheet Laporan, periode 1–28 Februari 2026. Total Pendapatan Rp13.296.810 − Total Biaya Rp4.093.008 + Penyesuaian Rp314.005 = <b>Jumlah penyelesaian pembayaran Rp9.517.807</b>. Ini adalah uang marketplace yang diterima, bukan omzet.</p>'
+        : '<p>Sumber: total uang bersih/pencairan dari baris transaksi online bulan ini. Nilai yang tersedia: <b>'+ffDesc(ffDmoney(g.net))+'</b>.</p>';
     const hppTotal=hp.reduce((a,x)=>a+Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)),0),0)+np.reduce((a,x)=>a+Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)),0),0);
     const hppKnown=hp.length+np.length>0&&[...hp,...np].every(x=>Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)))>0);
     const hppInfo=monthIsJan
