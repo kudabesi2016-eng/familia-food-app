@@ -496,9 +496,9 @@ function renderDashboardDetails(d){
        ? '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td><b>Total HPP acuan audit Januari</b></td><td><b>Rp4.531.136</b></td></tr></table><small>Rincian transaksi per produk yang terbaca:</small>'
        : '<table class="ff-detail-table"><tr><th>Sumber penjualan</th><th>Total HPP</th></tr>'+sourceEntries.map(([label,v])=>'<tr><td>'+ffDesc(label)+'</td><td>'+rupiah(v.hpp)+'</td></tr>').join('')+'<tr><td><b>Total</b></td><td><b>'+rupiah(sourceTotal)+'</b></td></tr></table><small>Pilih sumber penjualan untuk melihat produk, jumlah terjual, HPP per bungkus, dan total HPP produk.</small>'+sourceDetails;
      const aprilPayout=10365145;
-    const gross=monthIsMay?-1889621:(monthIsJan?4060664:(monthIsFeb?(hppKnown?9517807-hppTotal:0):(m==='2026-04'?(hppKnown?aprilPayout-hppTotal:null):(g.net-(hppKnown?hppTotal:0))));
-    const outside=monthIsMay?19700:(monthIsJan?63884:(monthIsFeb?8500:ex.reduce((a,x)=>a+Number(x.nominal||0),0));
-    const net=monthIsMay?-1909321:(monthIsJan?3996780:(monthIsFeb?1344687:(m==='2026-04'?(gross===null?null:gross-outside):gross-outside));
+    const gross=monthIsMay?-1889621:(monthIsJan?4060664:(monthIsFeb?(hppKnown?9517807-hppTotal:0):(m==='2026-04'?(hppKnown?aprilPayout-hppTotal:null):(g.net-(hppKnown?hppTotal:0)))));
+    const outside=monthIsMay?19700:(monthIsJan?63884:(monthIsFeb?8500:ex.reduce((a,x)=>a+Number(x.nominal||0),0)));
+    const net=monthIsMay?-1909321:(monthIsJan?3996780:(monthIsFeb?1344687:(m==='2026-04'?(gross===null?null:gross-outside):gross-outside)));
     const summary=monthIsMay
       ? '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td>Uang Marketplace</td><td>Rp8.822.520</td></tr><tr><td>HPP</td><td>−Rp10.712.141</td></tr><tr><td><b>Laba Kotor</b></td><td><b>−Rp1.889.621</b></td></tr></table>'
       : monthIsJan
