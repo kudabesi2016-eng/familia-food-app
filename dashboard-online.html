@@ -447,10 +447,32 @@ function renderDashboardDetails(d){
         : '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td>Uang Marketplace dari transaksi tercatat</td><td>'+ffDesc(ffDmoney(g.net))+'</td></tr></table><small>Sumber: total uang bersih/pencairan dari baris transaksi online bulan ini.</small>';
     const hppTotal=hp.reduce((a,x)=>a+Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)),0),0)+np.reduce((a,x)=>a+Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)),0),0);
     const hppKnown=hp.length+np.length>0&&[...hp,...np].every(x=>Number(x.modal_hpp??(Number(x.qty||0)*Number(x.hpp||0)))>0);
-    const hppInfo=monthIsJan
-      ? '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td><b>Total HPP acuan audit Januari</b></td><td><b>Rp4.531.136</b></td></tr></table><small>Rincian transaksi per produk yang terbaca:</small>'
-      : '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td>Total HPP dari baris tersedia</td><td><b>'+(hppKnown?rupiah(hppTotal):'Belum lengkap')+'</b></td></tr></table><small>Sumber: modal_hpp/HPP pada transaksi produk bulan ini.</small>';
-    const gross=monthIsJan?4060664:(g.net-(hppKnown?hppTotal:0));
+    const hppBySource=new Map();
+     [...hp,...np].forEach(x=>{
+       const raw=String(x.order_channel||x.purchase_channel||x.channel_source||x.source||'Sumber tidak diketahui').trim();
+       const label=/^live$/i.test(raw)?'LIVE':/^product cards$/i.test(raw)?'Product cards':/^videos?$/i.test(raw)?'Videos':raw;
+       const qty=Number(x.qty||0);
+       const amount=Number(x.modal_hpp??(qty*Number(x.hpp||0))??0);
+       if(!hppBySource.has(label))hppBySource.set(label,{qty:0,hpp:0,rows:0,products:new Map()});
+       const g=hppBySource.get(label);g.qty+=qty;g.hpp+=amount;g.rows++;
+       const name=String(x.product_name||'Produk tidak bernama');
+       const p=g.products.get(name)||{qty:0,hpp:0,rows:0};
+       p.qty+=qty;p.hpp+=amount;p.rows++;g.products.set(name,p);
+     });
+     const sourceOrder=['LIVE','Product cards','Videos'];
+     const sourceEntries=[...hppBySource.entries()].sort((a,b)=>{
+       const ai=sourceOrder.indexOf(a[0]),bi=sourceOrder.indexOf(b[0]);
+       return (ai<0?99:ai)-(bi<0?99:bi)||a[0].localeCompare(b[0]);
+     });
+     const sourceTotal=sourceEntries.reduce((s,[,v])=>s+v.hpp,0);
+     const sourceDetails=sourceEntries.map(([label,v])=>{
+       const rows=[...v.products].sort((a,b)=>b[1].hpp-a[1].hpp).map(([name,p])=>'<tr><td>'+ffDesc(name)+'</td><td>'+p.qty.toLocaleString('id-ID')+' bungkus</td><td>'+(p.qty>0?rupiah(p.hpp/p.qty):'—')+'</td><td>'+rupiah(p.hpp)+'</td><td>'+p.rows+'</td></tr>').join('');
+       return '<details style="margin:8px 0;padding:10px;border:1px solid #e1e9e4;border-radius:8px;background:#fff"><summary>'+ffDesc(label)+' — '+rupiah(v.hpp)+'</summary><div class="ff-detail-note">Qty '+v.qty.toLocaleString('id-ID')+' bungkus • '+v.rows.toLocaleString('id-ID')+' baris transaksi</div><div class="ff-table-scroll"><table class="ff-detail-table"><tr><th>Produk</th><th>Qty</th><th>HPP per bungkus</th><th>Total HPP</th><th>Baris</th></tr>'+rows+'</table></div></details>';
+     }).join('');
+     const hppInfo=monthIsJan
+       ? '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td><b>Total HPP acuan audit Januari</b></td><td><b>Rp4.531.136</b></td></tr></table><small>Rincian transaksi per produk yang terbaca:</small>'
+       : '<table class="ff-detail-table"><tr><th>Sumber penjualan</th><th>Total HPP</th></tr>'+sourceEntries.map(([label,v])=>'<tr><td>'+ffDesc(label)+'</td><td>'+rupiah(v.hpp)+'</td></tr>').join('')+'<tr><td><b>Total</b></td><td><b>'+rupiah(sourceTotal)+'</b></td></tr></table><small>Pilih sumber penjualan untuk melihat produk, jumlah terjual, HPP per bungkus, dan total HPP produk.</small>'+sourceDetails;
+     const gross=monthIsJan?4060664:(g.net-(hppKnown?hppTotal:0));
     const outside=monthIsJan?63884:ex.reduce((a,x)=>a+Number(x.nominal||0),0);
     const net=monthIsJan?3996780:gross-outside;
     const summary=monthIsJan
