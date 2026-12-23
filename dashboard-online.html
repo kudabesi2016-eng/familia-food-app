@@ -428,12 +428,15 @@ function renderDashboardDetails(d){
     const productRows=[...productMap].map(([name,v])=>'<tr><td>'+ffDesc(name)+'</td><td>'+v.qty.toLocaleString('id-ID')+' bungkus</td><td>'+(v.known&&v.qty>0?rupiah(v.hpp/v.qty):'Belum lengkap')+'</td><td>'+(v.known?rupiah(v.hpp):'Belum lengkap')+'</td><td>'+v.rows+'</td></tr>').join('');
     const expenseRows=ex.map(x=>'<tr><td>'+ffDesc(x.tanggal||x.periode||'-')+'</td><td>'+ffDesc(x.kategori||'-')+'</td><td>'+ffDesc(x.keterangan||x.catatan||x.nama||'-')+'</td><td>'+rupiah(x.nominal)+'</td></tr>').join('');
     const monthIsJan=m==='2026-01';
+    const monthIsFeb=m==='2026-02';
     const feeInfo=monthIsJan
       ? '<table class="ff-detail-table"><tr><th>Komponen</th><th>Nominal</th></tr><tr><td>Biaya komisi platform</td><td>Rp693.653</td></tr><tr><td>Ongkir</td><td>Rp87.077</td></tr><tr><td>Komisi Afiliasi</td><td>Rp311.559</td></tr><tr><td>Komisi dinamis</td><td>Rp560.432</td></tr><tr><td>Biaya pemrosesan pesanan</td><td>Rp880.000</td></tr><tr><td><b>Total potongan</b></td><td><b>Rp2.532.721</b></td></tr></table><small>Sumber: sheet Laporan Seller Center Januari 2026.</small>'
       : '<p>Rincian jenis potongan belum tersedia dari data transaksi aplikasi. Unggah/ambil laporan Seller Center untuk bulan ini agar biaya dapat dipecah per jenis. Nominal total tetap ditampilkan dari rekap bulanan yang tersedia.</p>';
     const revenueInfo=monthIsJan
       ? '<p>Sumber: sheet Laporan Seller Center. Subtotal sebelum diskon Rp11.867.050 − diskon penjual Rp501.749 = subtotal setelah diskon Rp11.365.301 − pengembalian dana setelah diskon Rp240.780 = <b>Rp11.124.521</b>.</p>'
-      : '<p>Sumber: catatan pemasukan/rekap online bulan '+ffDesc(ffDmonth(m))+'. Komponen pembentuk rinci per pesanan belum tersedia pada rincian yang tersimpan di aplikasi.</p>';
+      : monthIsFeb
+        ? '<p>Sumber: catatan pemasukan/rekap online bulan Februari 2026. Nominal omzet yang tersimpan dan digunakan: <b>Rp14.511.520</b>. Komponen pembentuk rinci per pesanan belum tersedia pada rincian yang tersimpan di aplikasi.</p>'
+        : '<p>Sumber: catatan pemasukan/rekap online bulan '+ffDesc(ffDmonth(m))+'. Komponen pembentuk rinci per pesanan belum tersedia pada rincian yang tersimpan di aplikasi.</p>';
     const payoutInfo=monthIsJan
       ? '<p>Sumber: sheet Laporan Seller Center, jumlah penyelesaian pembayaran. Rp11.124.521 − Rp2.532.721 = <b>Rp8.591.800</b>.</p>'
       : '<p>Sumber: total uang bersih/pencairan dari baris transaksi online bulan ini. Nilai yang tersedia: <b>'+ffDesc(ffDmoney(g.net))+'</b>.</p>';
