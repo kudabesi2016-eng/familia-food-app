@@ -130,6 +130,7 @@ let debtRecords = [];
 let debtPayments = [];
 let pelangganLinks = [];
 let pelanggan = [];
+let salesComponents = [];
 
 
 
@@ -1027,7 +1028,9 @@ window.viewOnlineMonth=function(m){
     const unreconciled=source==='seller_center'&&x.uang_bersih==null;
     const orderId=String(x.order_id||'').trim();
     const matchedMonths=unreconciled&&orderId?[...(incomeMonthsByOrder.get(orderId)||[])].filter(m=>m!==month).sort():[];
-    const product=[productBase,orderId?'Order '+orderId:'',matchedMonths.length?'Laporan pendapatan '+matchedMonths.map(label).join(', '):''].filter(Boolean).join(' • ');
+    const componentRows=(salesComponents||[]).filter(z=>Number(z.penjualan_id)===Number(x.id)).sort((a,b)=>Number(a.urutan||0)-Number(b.urutan||0));
+    const componentLabel=componentRows.length?'Komponen: '+componentRows.map(z=>String(z.nama_komponen||'')+' '+Number(z.qty||0)+' '+String(z.satuan||'')+' × '+money(z.harga_modal)+' = '+money(z.subtotal)).join(' + '):'';
+    const product=[productBase,componentLabel,orderId?'Order '+orderId:'',matchedMonths.length?'Laporan pendapatan '+matchedMonths.map(label).join(', '):''].filter(Boolean).join(' • ');
     return {date:String(x.tanggal||month),source:sourceLabel,product,qty,revenue,fee,net,hpp,rowProfit,hasFinance,unreconciled};
   });
   const onlineReturnExpenses=(expenses||[]).filter(x=>String(x.periode||'').trim()===month&&isCashExpense(x)&&isOnlineExpense(x));
@@ -2180,6 +2183,7 @@ async function loadTableList(jobs){
     if(r.key==='debtPayments') debtPayments=r.rows;
     if(r.key==='pelangganLinks') pelangganLinks=r.rows;
     if(r.key==='pelanggan') pelanggan=r.rows;
+    if(r.key==='components') salesComponents=r.rows;
   }
   return results;
 }
@@ -2232,7 +2236,8 @@ async function init(){
     ['ff_pembelian', 'purchases'],
     ['ff_retur_penjualan', 'returns'],
     ['ff_penjualan_pelanggan', 'pelangganLinks'],
-    ['ff_pelanggan', 'pelanggan']
+    ['ff_pelanggan', 'pelanggan'],
+    ['penjualan_komponen', 'components']
   ];
   const extraResults = await loadTableList(extraJobs);
 
