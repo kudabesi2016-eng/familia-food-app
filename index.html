@@ -794,7 +794,10 @@ async function loadDashboard(){
     // mengosongkan seluruh profit terukur hanya karena rekonsiliasi belum final.
     const overallProfitKnown=true;
     const overallProfitHasData=offOld.length>0||offNew.length>0||onlineFinanceRows.length>0||onlineProductRows.length>0||onlineNew.length>0;
-    const totalProfit=overallProfitKnown&&overallProfitHasData&&Number.isFinite(Number(onContributionProfit))
+    // Profit Gabungan tidak boleh menampilkan angka final jika masih ada
+    // produk Online yang belum memiliki pasangan pencairan. HPP baris tersebut
+    // sudah terbaca, tetapi pendapatan bersihnya belum dapat dipastikan.
+    const totalProfit=overallProfitKnown&&overallProfitHasData&&onlineUnmatchedPayoutCount===0&&Number.isFinite(Number(onContributionProfit))
       ? Number(dashboardOffProfit)+Number(onContributionProfit)-Number(onOtherCost)
       : null;
     const totalMargin=totalProfit!==null && totalNet ? totalProfit/totalNet*100 : null;
